@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "armadietto",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  // Senza identificativo: il database viene creato alla prima pubblicazione.
+  "d1_databases": [{ "binding": "DB", "database_name": "armadietto" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+  // I secret CODICE_ACCESSO e CHIAVE_PUSH si inseriscono solo nel pannello di Cloudflare.
+}

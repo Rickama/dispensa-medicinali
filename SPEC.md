@@ -92,6 +92,9 @@ In quest'ordine:
 - Su iPhone una web app non può programmare notifiche locali: servono Web Push, app nella schermata Home e un server che invii all'ora giusta.
 - Il permesso si chiede dopo un tocco dell'utente.
 - Il testo lo compone il service worker leggendo i dati locali, con un testo generico di riserva.
+- Il messaggio usa il formato Declarative Web Push, che contiene il testo generico di riserva, e resta leggibile dal service worker.
+- Ogni promemoria si prende in carico in modo atomico, per non inviarlo due volte. Gli errori temporanei si riprovano ogni minuto, al massimo 5 volte.
+- Il server invia solo a indirizzi `*.push.apple.com`. Apple conserva una notifica non consegnata per 12 ore.
 - Se una dose è stata segnata senza rete, il secondo avviso può arrivare lo stesso: il testo dice "già registrata".
 - Ogni apertura dell'app con rete rinnova la coda. L'app avvisa di aprirla prima che i promemoria finiscano.
 
@@ -100,6 +103,8 @@ In quest'ordine:
 - Il server conserva solo l'iscrizione push, identificativi casuali, orari e stato di invio. Nomi di persone e medicinali restano sul telefono.
 - Gli endpoint sono protetti da un codice segreto scelto dall'utente, salvato nei secret di Cloudflare e inserito una sola volta nell'app.
 - Le chiavi push si generano sul telefono dell'utente, che le copia nei secret di Cloudflare.
+- I secret sono due: `CODICE_ACCESSO` (almeno 16 caratteri) e `CHIAVE_PUSH` (chiave privata). La chiave pubblica si ricava da quella privata.
+- Nella firma inviata ad Apple il contatto obbligatorio è l'indirizzo dell'app, non un'email.
 - Chiavi e token MAI nel codice, nel repository o in chat.
 - Il repository è pubblico: nessun dato personale o sanitario reale nel codice, nei test o negli esempi.
 - Il file di backup contiene dati sanitari in chiaro: va conservato in un posto privato, mai nel repository.
@@ -156,7 +161,7 @@ Sul server (Cloudflare D1): iscrizione push, identificativi casuali, orari in UT
 | Uso | Libreria | Fase |
 |---|---|---|
 | Base | `typescript`, `vite`, `vite-plugin-pwa` | 1 |
-| Server | `wrangler`, `@pushforge/builder` | 1 |
+| Server | `wrangler` | 1 |
 | Test | `vitest`, `@playwright/test` | 1 |
 | Interfaccia | `preact` | 2 |
 | Database locale | `idb` | 2 |
@@ -164,6 +169,8 @@ Sul server (Cloudflare D1): iscrizione push, identificativi casuali, orari in UT
 | Codici | `zxing-wasm` | 4 |
 | OCR | `tesseract.js`, con la lingua italiana | 4 |
 | 3D | `three` | 5 |
+
+L'invio push usa solo le funzioni crittografiche native (`server/webpush.ts`): `@pushforge/builder`, approvata nel piano, è stata tolta perché usa ancora la vecchia bozza `aesgcm` invece dello standard `aes128gcm` (RFC 8291).
 
 Ogni altra dipendenza richiede un ok esplicito.
 
@@ -184,7 +191,9 @@ test/          dominio, dati, server, percorsi nel browser
 
 ## 12. Pubblicazione
 
-Il repository è collegato a Cloudflare, che pubblica quando si aggiorna `main`. Unire a `main` equivale quindi a pubblicare e richiede sempre un ok esplicito, anche per la prova della fase 1.
+Il repository è collegato a Cloudflare, che pubblica quando si aggiorna `main`. Unire a `main` equivale quindi a pubblicare e richiede sempre un ok esplicito, anche per la prova della fase 1. Le build di anteprima degli altri branch vanno disattivate.
+
+Il database D1 si crea alla prima pubblicazione. Secondo la documentazione, il token che Cloudflare genera da solo non include il permesso D1: va aggiunto a mano, se la pubblicazione lo richiede.
 
 ## 13. Fasi
 

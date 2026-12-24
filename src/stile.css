@@ -1,0 +1,59 @@
+:root {
+  --sfondo: #fff6e9;
+  --carta: #ffffff;
+  --testo: #35281e;
+  --tenue: #6d5b4c;
+  --bordo: #e6d5c0;
+  --primario: #b23c17;
+  --errore: #a3132a;
+  color-scheme: light;
+  font: 17px/1.45 -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--sfondo); color: var(--testo); }
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 2rem);
+  display: grid;
+  gap: 1rem;
+}
+h1 { margin: 0; font-size: 1.9rem; }
+h2 { margin: 0.4rem 0 0; font-size: 1.15rem; }
+header p { margin: 0; color: var(--tenue); }
+section, details { background: var(--carta); border: 1px solid var(--bordo); border-radius: 1.1rem; padding: 1rem; }
+section, form, #valori { display: grid; gap: 0.7rem; }
+section p, section ol { margin: 0; }
+#genera { width: 100%; margin-bottom: 0.7rem; }
+summary { font-weight: 600; min-height: 1.6rem; cursor: pointer; }
+label { color: var(--tenue); font-size: 0.95rem; }
+input, textarea {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #8f7b69;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+textarea { font: 0.85rem/1.4 ui-monospace, monospace; word-break: break-all; }
+button {
+  min-height: 3rem;
+  border: 2px solid var(--primario);
+  border-radius: 0.9rem;
+  background: var(--primario);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+button.secondario { background: transparent; color: var(--primario); }
+button:disabled { opacity: 0.5; }
+:focus-visible { outline: 3px solid #1c6dd0; outline-offset: 2px; }
+#avviso { margin: 0; padding: 0.8rem 1rem; border-radius: 0.9rem; background: #e4f3e2; }
+#avviso.errore { background: #fde7ea; color: var(--errore); }
+#registro { list-style: none; margin: 0; padding: 0; }
+#registro li { padding: 0.7rem 0; border-top: 1px solid var(--bordo); }
+#registro strong, #registro span { display: block; }
+#registro span { color: var(--tenue); font-size: 0.93rem; }

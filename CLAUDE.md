@@ -4,7 +4,7 @@ Web app (PWA) in italiano, a uso familiare, per iPhone: ricorda le terapie di pe
 
 I dettagli sono in `SPEC.md`: leggi la sezione che ti serve prima di lavorare su una funzione.
 
-**Fase attuale: 1, prova delle notifiche (non iniziata)**
+**Fase attuale: 1, prova delle notifiche (codice pronto, da pubblicare e provare su iPhone)**
 
 ## Priorità
 1. Correttezza di orari, dosi e scadenze
@@ -29,11 +29,10 @@ I dettagli sono in `SPEC.md`: leggi la sezione che ti serve prima di lavorare su
 - Dipendenze approvate: `SPEC.md`, sezione 10
 
 ## Comandi
-Da creare all'inizio della fase 1 con questi nomi:
-- `npm run dev`: avvio in locale
+- `npm run dev`: build e avvio in locale di app e server (servono i secret in `.dev.vars`, mai nel repository)
 - `npm test`: test automatici
 - `npm run test:e2e`: percorsi nel browser
-- `npm run build`: controllo dei tipi e build
+- `npm run build`: controllo dei tipi e build, con `npm run tipi` per i soli tipi
 
 ## Convenzioni
 - Testi dell'app, documenti e commit in italiano.

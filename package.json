@@ -1,0 +1,24 @@
+{
+  "name": "armadietto",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "vite build && wrangler dev",
+    "test": "vitest run",
+    "test:e2e": "vite build && playwright test",
+    "tipi": "wrangler types --include-env=false && tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.server.json",
+    "build": "npm run tipi && vite build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
