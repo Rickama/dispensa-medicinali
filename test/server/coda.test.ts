@@ -88,30 +88,11 @@ describe('coda', () => {
   });
 });
 
-it('aggiunge il formato al database già pubblicato senza perdere i dati', async () => {
-  await db.prepare('DROP TABLE promemoria').run();
-  await db
-    .prepare(
-      `CREATE TABLE promemoria (id TEXT PRIMARY KEY, previsto INTEGER NOT NULL, stato TEXT NOT NULL DEFAULT 'in_coda',
-       tentativi INTEGER NOT NULL DEFAULT 0, preso_alle INTEGER, inviato_alle INTEGER, http INTEGER, motivo TEXT)`,
-    )
-    .run();
-  await db.prepare('INSERT INTO promemoria (id, previsto) VALUES (?, ?)').bind(ID, ORA).run();
-  // Un riferimento nuovo allo stesso database simula un nuovo avvio del server.
-  const riavviato = new Proxy(db, {
-    get: (d, nome) => {
-      const valore: unknown = Reflect.get(d, nome);
-      return typeof valore === 'function' ? valore.bind(d) : valore;
-    },
-  });
-  await preparaDatabase(riavviato);
-  expect(await registro(db)).toMatchObject([{ id: ID, previsto: ORA, formato: 'A' }]);
-});
-
-it('il formato classico contiene solo identificativo e orario', async () => {
-  await accoda(db, ID, ORA, ORA, 'B');
+it('funziona con il database già pubblicato, che ha una colonna in più', async () => {
+  await db.prepare("ALTER TABLE promemoria ADD COLUMN formato TEXT NOT NULL DEFAULT 'A'").run();
+  await accoda(db, ID, ORA, ORA);
   await inviaScaduti(db, chiave, ORA, servizio(201));
-  expect(JSON.parse(await decifra(chiamate[0]!.init.body as ArrayBuffer, telefono))).toEqual({ id: ID, previsto: ORA });
+  expect((await registro(db))[0]).toMatchObject({ id: ID, stato: 'inviato' });
 });
 
 it('distingue un problema di rete da chiavi sbagliate', async () => {
@@ -134,18 +115,7 @@ it('il telefono decifra il messaggio, la firma è valida e non ci sono dati pers
   expect(url).toBe(telefono.iscrizione.endpoint);
 
   const messaggio = JSON.parse(await decifra(init.body as ArrayBuffer, telefono));
-  expect(messaggio).toEqual({
-    web_push: 8030,
-    mutable: true,
-    notification: {
-      mutable: true,
-      title: 'Armadietto',
-      body: "Hai un promemoria. Apri l'app.",
-      navigate: 'https://armadietto.example/',
-      tag: ID,
-      data: { id: ID, previsto: ORA },
-    },
-  });
+  expect(messaggio).toEqual({ id: ID, previsto: ORA });
 
   const intestazioni = new Headers(init.headers);
   expect(intestazioni.get('content-encoding')).toBe('aes128gcm');

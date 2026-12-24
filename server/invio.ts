@@ -1,4 +1,3 @@
-import type { Formato } from '../src/dominio/promemoria';
 import { cifra, firmaVapid } from './webpush';
 
 export interface Iscrizione {
@@ -11,7 +10,6 @@ export interface Iscrizione {
 export interface DaInviare {
   id: string;
   previsto: number;
-  formato: Formato;
   tentativi: number;
 }
 
@@ -29,27 +27,6 @@ export function endpointAmmesso(endpoint: unknown): endpoint is string {
 /** Se il telefono è spento o senza rete, Apple conserva la notifica per questo tempo. */
 const DURATA_SECONDI = 12 * 60 * 60;
 
-/**
- * A, Declarative Web Push: se il service worker non risponde, iOS mostra questo testo generico.
- * B, classico: solo identificativo e orario, la notifica la crea sempre il service worker.
- */
-function componi({ id, previsto, formato }: DaInviare, origine: string): object {
-  if (formato === 'B') return { id, previsto };
-  return {
-    web_push: 8030,
-    mutable: true,
-    notification: {
-      // Le versioni meno recenti di iOS leggono "mutable" solo qui dentro.
-      mutable: true,
-      title: 'Armadietto',
-      body: "Hai un promemoria. Apri l'app.",
-      navigate: `${origine}/`,
-      tag: id,
-      data: { id, previsto },
-    },
-  };
-}
-
 const descrivi = (errore: unknown) => (errore instanceof Error ? errore.message : 'sconosciuto').slice(0, 100);
 
 export async function invia(
@@ -61,7 +38,9 @@ export async function invia(
   let corpo: Uint8Array<ArrayBuffer>;
   let firma: string;
   try {
-    const messaggio = JSON.stringify(componi(promemoria, iscrizione.origine));
+    // Solo identificativo e orario: il testo lo compone sempre il service worker. Il formato Declarative
+    // Web Push è scartato, perché su iOS 27.2.1 mostra il testo del server senza avviare il service worker.
+    const messaggio = JSON.stringify({ id: promemoria.id, previsto: promemoria.previsto });
     [corpo, firma] = await Promise.all([
       cifra(messaggio, iscrizione),
       firmaVapid(iscrizione.endpoint, iscrizione.origine, chiavePrivata, Date.now() + DURATA_SECONDI * 1000),

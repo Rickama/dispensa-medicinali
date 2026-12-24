@@ -38,6 +38,9 @@ input, textarea {
   color: inherit;
   font: inherit;
 }
+/* Safari dà al campo data una larghezza propria, che altrimenti esce dal riquadro. */
+input[type='datetime-local'] { appearance: none; min-width: 0; max-width: 100%; }
+section, form { grid-template-columns: minmax(0, 1fr); }
 textarea { font: 0.85rem/1.4 ui-monospace, monospace; word-break: break-all; }
 button {
   min-height: 3rem;

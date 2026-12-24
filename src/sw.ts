@@ -60,19 +60,13 @@ interface DatiPush {
   previsto?: number;
 }
 
-type NotificaPronta = { data?: DatiPush | null; tag?: string };
-
-/** Il contenuto arriva come dati oppure, con Declarative Web Push, dentro una notifica già pronta. */
-function leggiDati(evento: PushEvent): { dati: DatiPush; contenuto: VoceDiario['contenuto'] } {
-  const daNotifica = (n: NotificaPronta): DatiPush => (n.data?.id ? n.data : { id: n.tag || undefined });
+function leggiDati(evento: PushEvent): DatiPush {
   try {
-    const json = evento.data?.json() as (DatiPush & { notification?: NotificaPronta }) | null | undefined;
-    if (json) return { dati: json.notification ? daNotifica(json.notification) : json, contenuto: 'dati' };
+    return (evento.data?.json() as DatiPush | null | undefined) ?? {};
   } catch {
-    // Contenuto illeggibile: si prova con la notifica pronta, poi resta il testo generico.
+    // Contenuto illeggibile: resta il testo generico.
+    return {};
   }
-  const pronta = (evento as PushEvent & { notification?: NotificaPronta | null }).notification;
-  return pronta ? { dati: daNotifica(pronta), contenuto: 'notifica' } : { dati: {}, contenuto: 'assente' };
 }
 
 const entro = <T>(ms: number, lavoro: Promise<T>): Promise<T> =>
@@ -82,8 +76,7 @@ self.addEventListener('push', (evento) => {
   evento.waitUntil(
     (async () => {
       const ricevutoAlle = Date.now();
-      const { dati, contenuto } = leggiDati(evento);
-      const { id, previsto } = dati;
+      const { id, previsto } = leggiDati(evento);
       let locale: PromemoriaLocale | undefined;
       let testoLocale: VoceDiario['testoLocale'] = 'senza identificativo';
       if (id) {
@@ -96,14 +89,14 @@ self.addEventListener('push', (evento) => {
       }
       const quando = previsto ? ` delle ${dataOra(previsto).slice(-5)}` : '';
       // Va mostrata sempre: iOS può revocare il permesso a chi riceve un push senza mostrarlo.
-      // Nella fase 1 il testo di riserva spiega il motivo, per distinguerlo da quello mostrato da iOS.
+      // Nella fase 1 il testo di riserva spiega il motivo.
       await self.registration.showNotification('Armadietto', {
         body: locale?.testo ?? `Promemoria${quando}. Apri l'app. (Testo locale: ${testoLocale})`,
         tag: id ?? 'generico',
         icon: '/icona-192.png',
         lang: 'it',
       });
-      await entro(2000, annota({ alle: ricevutoAlle, contenuto, testoLocale })).catch(() => undefined);
+      await entro(2000, annota({ alle: ricevutoAlle, testoLocale })).catch(() => undefined);
       if (locale && !locale.ricevutoAlle) {
         await entro(2000, salvaPromemoria({ ...locale, ricevutoAlle })).catch(() => undefined);
       }

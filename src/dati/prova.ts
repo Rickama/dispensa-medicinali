@@ -1,5 +1,3 @@
-import type { Formato } from '../dominio/promemoria';
-
 /**
  * Archivio locale della sola fase 1, letto sia dalla pagina sia dal service worker.
  * È separato dal database definitivo, che arriva con la fase 2.
@@ -9,7 +7,6 @@ const NOME = 'armadietto-prova';
 export interface PromemoriaLocale {
   id: string;
   previsto: number;
-  formato?: Formato;
   /** Resta sul telefono: il server non lo riceve mai. */
   testo: string;
   ricevutoAlle?: number;
@@ -54,8 +51,6 @@ export const salvaCodice = (codice: string) => esegui('impostazioni', 'readwrite
 /** Cosa ha visto il service worker a ogni notifica ricevuta: serve solo a capire i problemi. */
 export interface VoceDiario {
   alle: number;
-  /** Dove si trovava il contenuto del messaggio. */
-  contenuto: 'dati' | 'notifica' | 'assente';
   testoLocale: 'trovato' | 'non trovato' | 'errore' | 'senza identificativo';
 }
 

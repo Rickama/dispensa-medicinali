@@ -10,9 +10,6 @@ export function traMinuti(adesso: number, minuti: number): number {
   return Math.ceil((adesso + minuti * MINUTO) / MINUTO) * MINUTO;
 }
 
-/** I due modi di spedire una notifica, a confronto nella fase 1: A dichiarativo, B classico. */
-export type Formato = 'A' | 'B';
-
 export type EsitoOrario = 'valido' | 'non-valido' | 'passato' | 'troppo-lontano';
 
 export function controllaOrario(previsto: unknown, adesso: number): EsitoOrario {

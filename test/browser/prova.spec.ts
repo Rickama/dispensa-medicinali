@@ -49,7 +49,7 @@ test('il server rifiuta dati non validi', async ({ request }) => {
   const iscrizione = { endpoint: 'https://example.com/', keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'A'.repeat(22) } };
   expect((await request.put('/api/iscrizione', { headers: api, data: iscrizione })).status()).toBe(400);
   const id = 'B'.repeat(22);
-  expect((await request.post('/api/promemoria', { headers: api, data: { id, previsto: 60_000, formato: 'A' } })).status()).toBe(400);
+  expect((await request.post('/api/promemoria', { headers: api, data: { id, previsto: 60_000 } })).status()).toBe(400);
   expect((await request.post('/api/promemoria', { headers: api, data: { id: "'; DROP", previsto: 0 } })).status()).toBe(400);
 });
 
@@ -61,9 +61,9 @@ test('attiva, programma, riceve la notifica con il testo locale', async ({ page,
   await page.getByRole('button', { name: 'Attiva le notifiche' }).click();
   await expect(page.getByText('Notifiche attive su questo telefono.')).toBeVisible();
   await page.getByRole('button', { name: 'Tra 2 minuti' }).click();
-  await expect(page.getByText(/Programmate: prova A/)).toBeVisible();
+  await expect(page.getByText(/Notifica programmata/)).toBeVisible();
   await expect(page.locator('#registro li').first()).toContainText('In coda');
-  expect(inviati.join()).not.toContain('Prova A');
+  expect(inviati.join()).not.toContain('Prova delle');
 
   const { id, previsto } = JSON.parse(inviati.find((t) => t.includes('previsto'))!) as { id: string; previsto: number };
   const cdp = await context.newCDPSession(page);
@@ -77,18 +77,14 @@ test('attiva, programma, riceve la notifica con il testo locale', async ({ page,
   const notifiche = () =>
     page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => n.body));
 
-  await consegna(JSON.stringify({ web_push: 8030, notification: { data: { id, previsto } } }));
+  await consegna(JSON.stringify({ id, previsto }));
   await expect.poll(notifiche).toContainEqual(expect.stringContaining('testo letto dal telefono'));
-  await expect(page.locator('#registro li', { hasText: 'Prova A' }).first()).toContainText('Ricevuta alle');
-
-  const classico = JSON.parse(inviati.find((t) => t.includes('"formato":"B"'))!) as { id: string; previsto: number };
-  await consegna(JSON.stringify({ id: classico.id, previsto: classico.previsto }));
-  await expect.poll(notifiche).toContainEqual(expect.stringMatching(/^Prova B .*testo letto dal telefono/));
+  await expect(page.locator('#registro li').first()).toContainText('Ricevuta alle');
 
   await consegna('contenuto illeggibile');
   await expect.poll(notifiche).toContain("Promemoria. Apri l'app. (Testo locale: senza identificativo)");
-  await expect(page.locator('#diario li')).toHaveCount(3);
-  await expect(page.locator('#diario')).toContainText('contenuto dati, testo locale trovato');
+  await expect(page.locator('#diario li')).toHaveCount(2);
+  await expect(page.locator('#diario')).toContainText('testo locale trovato');
 });
 
 test('si apre senza rete e lo dice', async ({ page, context }) => {
