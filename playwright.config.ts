@@ -23,7 +23,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { userAgent: devices['Desktop Chrome'].userAgent } }],
   webServer: {
-    command: `npx wrangler dev --port 8799 --env-file ${SEGRETI} --persist-to .wrangler/prova --show-interactive-dev-session=false`,
+    // Database nuovo a ogni esecuzione: le righe rimaste da prima falserebbero le prove.
+    command: `rm -rf .wrangler/prova && npx wrangler dev --port 8799 --env-file ${SEGRETI} --persist-to .wrangler/prova --show-interactive-dev-session=false`,
     url: 'http://localhost:8799',
     timeout: 60_000,
     reuseExistingServer: false,
