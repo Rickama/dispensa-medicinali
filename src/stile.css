@@ -53,7 +53,7 @@ button:disabled { opacity: 0.5; }
 :focus-visible { outline: 3px solid #1c6dd0; outline-offset: 2px; }
 #avviso { margin: 0; padding: 0.8rem 1rem; border-radius: 0.9rem; background: #e4f3e2; }
 #avviso.errore { background: #fde7ea; color: var(--errore); }
-#registro { list-style: none; margin: 0; padding: 0; }
-#registro li { padding: 0.7rem 0; border-top: 1px solid var(--bordo); }
+#registro, #diario { list-style: none; margin: 0; padding: 0; }
+#registro li, #diario li { padding: 0.7rem 0; border-top: 1px solid var(--bordo); }
 #registro strong, #registro span { display: block; }
 #registro span { color: var(--tenue); font-size: 0.93rem; }

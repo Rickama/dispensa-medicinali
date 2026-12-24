@@ -37,7 +37,7 @@ Le voci segnate *(ipotesi)* non sono ancora confermate.
 | Cambio dell'ora | Vedi sezione 4 |
 | Continuità | Coda di 30 giorni sul server, avviso quando ne restano 7 |
 
-Ipotesi di lavoro: iOS 18.4 o successivo *(ipotesi)*, fino a 5 profili *(ipotesi)*.
+Ipotesi di lavoro: iOS 27.2.1, fino a 5 profili *(ipotesi)*.
 
 ## 3. Funzioni della versione 1
 
@@ -92,7 +92,7 @@ In quest'ordine:
 - Su iPhone una web app non può programmare notifiche locali: servono Web Push, app nella schermata Home e un server che invii all'ora giusta.
 - Il permesso si chiede dopo un tocco dell'utente.
 - Il testo lo compone il service worker leggendo i dati locali, con un testo generico di riserva.
-- Il messaggio usa il formato Declarative Web Push, che contiene il testo generico di riserva, e resta leggibile dal service worker. `mutable` va indicato sia all'esterno sia dentro `notification`, per le versioni meno recenti di iOS.
+- Il messaggio usa il formato Declarative Web Push, che contiene il testo generico di riserva, e resta leggibile dal service worker. `mutable` va indicato sia all'esterno sia dentro `notification`, per le versioni meno recenti di iOS. *(ipotesi)*: nella prima prova, su iOS 27.2.1, è comparso solo il testo di riserva. La fase 1 confronta questo formato (A) con quello classico (B) per scegliere il definitivo.
 - Ogni promemoria si prende in carico in modo atomico, per non inviarlo due volte. Gli errori temporanei si riprovano ogni minuto, al massimo 5 volte.
 - Il server invia solo a indirizzi `*.push.apple.com`. Apple conserva una notifica non consegnata per 12 ore.
 - Se una dose è stata segnata senza rete, il secondo avviso può arrivare lo stesso: il testo dice "già registrata".

@@ -73,10 +73,11 @@ async function api(richiesta: Request, env: Env): Promise<Response> {
       const dati = await leggiCorpo(richiesta);
       const adesso = Date.now();
       if (!base64url(dati?.id, 22, 22)) return rispondi({ errore: 'identificativo-non-valido' }, 400);
+      if (dati.formato !== 'A' && dati.formato !== 'B') return rispondi({ errore: 'formato-non-valido' }, 400);
       const orario = controllaOrario(dati.previsto, adesso);
       if (orario !== 'valido') return rispondi({ errore: `orario-${orario}` }, 400);
       if (!(await leggiIscrizione(env.DB))) return rispondi({ errore: 'nessuna-iscrizione' }, 409);
-      await accoda(env.DB, dati.id, dati.previsto as number, adesso);
+      await accoda(env.DB, dati.id, dati.previsto as number, adesso, dati.formato);
       return rispondi({ ok: true }, 201);
     }
     default:

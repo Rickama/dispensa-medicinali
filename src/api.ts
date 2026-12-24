@@ -1,8 +1,11 @@
+import type { Formato } from './dominio/promemoria';
+
 /** Chiamate al server. Verso il server partono solo iscrizione push, identificativi casuali e orari. */
 
 export interface VoceServer {
   id: string;
   previsto: number;
+  formato: Formato;
   stato: 'in_coda' | 'in_invio' | 'inviato' | 'errore';
   tentativi: number;
   inviatoAlle: number | null;
@@ -45,8 +48,8 @@ async function chiama<T>(codiceAccesso: string, metodo: string, percorso: string
 export const leggiStato = (codice: string) => chiama<StatoServer>(codice, 'GET', '/api/stato');
 export const inviaIscrizione = (codice: string, iscrizione: PushSubscriptionJSON) =>
   chiama(codice, 'PUT', '/api/iscrizione', { endpoint: iscrizione.endpoint, keys: iscrizione.keys });
-export const programma = (codice: string, id: string, previsto: number) =>
-  chiama(codice, 'POST', '/api/promemoria', { id, previsto });
+export const programma = (codice: string, id: string, previsto: number, formato: Formato) =>
+  chiama(codice, 'POST', '/api/promemoria', { id, previsto, formato });
 
 const MESSAGGI: Record<string, string> = {
   rete: 'Server non raggiungibile. Controlla la connessione e riprova.',

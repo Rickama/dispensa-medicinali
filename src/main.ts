@@ -1,8 +1,8 @@
 import { descrivi, ErroreServer, inviaIscrizione, leggiStato, programma, type StatoServer, type VoceServer } from './api';
 import { casuale, generaChiavePush } from './chiavi';
-import { leggiCodice, salvaCodice, salvaPromemoria, togliPromemoria, tuttiIPromemoria } from './dati/prova';
+import { leggiCodice, leggiDiario, salvaCodice, salvaPromemoria, togliPromemoria, tuttiIPromemoria } from './dati/prova';
 import { base64url } from './dominio/base64url';
-import { controllaOrario, dataOra, oraPrecisa, ritardo, traMinuti } from './dominio/promemoria';
+import { controllaOrario, dataOra, type Formato, MINUTO, oraPrecisa, ritardo, traMinuti } from './dominio/promemoria';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -61,7 +61,7 @@ async function mostraRegistro(): Promise<void> {
   const righe = (stato?.registro ?? []).map((voce) => {
     const riga = document.createElement('li');
     const titolo = document.createElement('strong');
-    titolo.textContent = `Prevista ${dataOra(voce.previsto)}`;
+    titolo.textContent = `Prova ${voce.formato}, prevista ${dataOra(voce.previsto)}`;
     const server = document.createElement('span');
     server.textContent = descriviVoce(voce);
     const telefono = document.createElement('span');
@@ -78,6 +78,14 @@ async function mostraRegistro(): Promise<void> {
     righe.push(vuota);
   }
   el('registro').replaceChildren(...righe);
+  el('diario').replaceChildren(
+    ...(await leggiDiario()).map((voce) => {
+      const riga = document.createElement('li');
+      riga.textContent = `${oraPrecisa(voce.alle)}: contenuto ${voce.contenuto}, testo locale ${voce.testoLocale}`;
+      return riga;
+    }),
+  );
+  el('sezione-diario').hidden = el('diario').childElementCount === 0;
 }
 
 async function mostra(): Promise<void> {
@@ -115,21 +123,27 @@ async function aggiorna(): Promise<void> {
   await mostra();
 }
 
-async function programmaProva(previsto: number): Promise<void> {
+async function programmaProva(previsto: number, formato: Formato): Promise<void> {
   const esito = controllaOrario(previsto, Date.now());
   if (esito !== 'valido') throw new ErroreServer(`orario-${esito}`);
   const id = casuale(16);
   // Prima sul telefono, così il testo è già pronto quando arriva la notifica.
-  await salvaPromemoria({ id, previsto, testo: `Prova delle ${dataOra(previsto).slice(-5)}: testo letto dal telefono.` });
+  await salvaPromemoria({ id, previsto, formato, testo: `Prova ${formato} delle ${dataOra(previsto).slice(-5)}: testo letto dal telefono.` });
   try {
-    await programma(codice!, id, previsto);
+    await programma(codice!, id, previsto, formato);
   } catch (errore) {
     // Senza risposta il server potrebbe averla accettata: in quel caso il testo serve ancora.
     if (!(errore instanceof ErroreServer && errore.codice === 'rete')) await togliPromemoria(id);
     throw errore;
   }
+}
+
+/** Due notifiche a un minuto di distanza, una per formato, per confrontarle nelle stesse condizioni. */
+async function programmaConfronto(previsto: number): Promise<void> {
+  await programmaProva(previsto, 'A');
+  await programmaProva(previsto + MINUTO, 'B');
   await aggiorna();
-  avvisa(`Notifica programmata: ${dataOra(previsto)}. Ora chiudi l'app e blocca il telefono.`);
+  avvisa(`Programmate: prova A ${dataOra(previsto)}, prova B ${dataOra(previsto + MINUTO)}. Ora chiudi l'app e blocca il telefono.`);
 }
 
 el('modulo-codice').addEventListener('submit', (evento) => {
@@ -167,13 +181,13 @@ el('attiva').addEventListener('click', () => {
 });
 
 el('tra-due').addEventListener('click', () => {
-  void conPulsante(el<HTMLButtonElement>('tra-due'), () => programmaProva(traMinuti(Date.now(), 2)));
+  void conPulsante(el<HTMLButtonElement>('tra-due'), () => programmaConfronto(traMinuti(Date.now(), 2)));
 });
 
 el('modulo-orario').addEventListener('submit', (evento) => {
   evento.preventDefault();
   const pulsante = el('modulo-orario').querySelector('button')!;
-  void conPulsante(pulsante, () => programmaProva(new Date(el<HTMLInputElement>('orario').value).getTime()));
+  void conPulsante(pulsante, () => programmaConfronto(new Date(el<HTMLInputElement>('orario').value).getTime()));
 });
 
 el('aggiorna').addEventListener('click', () => void conPulsante(el<HTMLButtonElement>('aggiorna'), aggiorna));

@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { leggiPromemoria, salvaPromemoria } from './dati/prova';
+import { annota, leggiPromemoria, type PromemoriaLocale, salvaPromemoria, type VoceDiario } from './dati/prova';
 import { dataOra } from './dominio/promemoria';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: { url: string; revision: string | null }[] };
@@ -60,37 +60,53 @@ interface DatiPush {
   previsto?: number;
 }
 
+type NotificaPronta = { data?: DatiPush | null; tag?: string };
+
 /** Il contenuto arriva come dati oppure, con Declarative Web Push, dentro una notifica già pronta. */
-function leggiDati(evento: PushEvent): DatiPush {
+function leggiDati(evento: PushEvent): { dati: DatiPush; contenuto: VoceDiario['contenuto'] } {
+  const daNotifica = (n: NotificaPronta): DatiPush => (n.data?.id ? n.data : { id: n.tag || undefined });
   try {
-    const json = evento.data?.json() as { notification?: { data?: DatiPush } } | undefined;
-    if (json?.notification?.data) return json.notification.data;
+    const json = evento.data?.json() as (DatiPush & { notification?: NotificaPronta }) | null | undefined;
+    if (json) return { dati: json.notification ? daNotifica(json.notification) : json, contenuto: 'dati' };
   } catch {
-    // Contenuto illeggibile: si mostra il testo generico.
+    // Contenuto illeggibile: si prova con la notifica pronta, poi resta il testo generico.
   }
-  const pronta = (evento as PushEvent & { notification?: { data?: DatiPush | null; tag?: string } }).notification;
-  // L'etichetta della notifica coincide con l'identificativo del promemoria.
-  return pronta?.data?.id ? pronta.data : { id: pronta?.tag || undefined };
+  const pronta = (evento as PushEvent & { notification?: NotificaPronta | null }).notification;
+  return pronta ? { dati: daNotifica(pronta), contenuto: 'notifica' } : { dati: {}, contenuto: 'assente' };
 }
 
-const entro = <T>(ms: number, lavoro: Promise<T>): Promise<T | undefined> =>
-  Promise.race([lavoro, new Promise<undefined>((risolvi) => setTimeout(() => risolvi(undefined), ms))]).catch(() => undefined);
+const entro = <T>(ms: number, lavoro: Promise<T>): Promise<T> =>
+  Promise.race([lavoro, new Promise<never>((_, rifiuta) => setTimeout(() => rifiuta(new Error('tempo scaduto')), ms))]);
 
 self.addEventListener('push', (evento) => {
   evento.waitUntil(
     (async () => {
       const ricevutoAlle = Date.now();
-      const { id, previsto } = leggiDati(evento);
-      const locale = id ? await entro(2000, leggiPromemoria(id)) : undefined;
-      const generico = previsto ? `Promemoria delle ${dataOra(previsto).slice(-5)}. Apri l'app.` : "Hai un promemoria. Apri l'app.";
+      const { dati, contenuto } = leggiDati(evento);
+      const { id, previsto } = dati;
+      let locale: PromemoriaLocale | undefined;
+      let testoLocale: VoceDiario['testoLocale'] = 'senza identificativo';
+      if (id) {
+        try {
+          locale = await entro(2000, leggiPromemoria(id));
+          testoLocale = locale ? 'trovato' : 'non trovato';
+        } catch {
+          testoLocale = 'errore';
+        }
+      }
+      const quando = previsto ? ` delle ${dataOra(previsto).slice(-5)}` : '';
       // Va mostrata sempre: iOS può revocare il permesso a chi riceve un push senza mostrarlo.
+      // Nella fase 1 il testo di riserva spiega il motivo, per distinguerlo da quello mostrato da iOS.
       await self.registration.showNotification('Armadietto', {
-        body: locale?.testo ?? generico,
+        body: locale?.testo ?? `Promemoria${quando}. Apri l'app. (Testo locale: ${testoLocale})`,
         tag: id ?? 'generico',
         icon: '/icona-192.png',
         lang: 'it',
       });
-      if (locale && !locale.ricevutoAlle) await entro(2000, salvaPromemoria({ ...locale, ricevutoAlle }));
+      await entro(2000, annota({ alle: ricevutoAlle, contenuto, testoLocale })).catch(() => undefined);
+      if (locale && !locale.ricevutoAlle) {
+        await entro(2000, salvaPromemoria({ ...locale, ricevutoAlle })).catch(() => undefined);
+      }
       for (const finestra of await self.clients.matchAll({ type: 'window' })) finestra.postMessage('aggiorna');
     })(),
   );

@@ -88,6 +88,32 @@ describe('coda', () => {
   });
 });
 
+it('aggiunge il formato al database già pubblicato senza perdere i dati', async () => {
+  await db.prepare('DROP TABLE promemoria').run();
+  await db
+    .prepare(
+      `CREATE TABLE promemoria (id TEXT PRIMARY KEY, previsto INTEGER NOT NULL, stato TEXT NOT NULL DEFAULT 'in_coda',
+       tentativi INTEGER NOT NULL DEFAULT 0, preso_alle INTEGER, inviato_alle INTEGER, http INTEGER, motivo TEXT)`,
+    )
+    .run();
+  await db.prepare('INSERT INTO promemoria (id, previsto) VALUES (?, ?)').bind(ID, ORA).run();
+  // Un riferimento nuovo allo stesso database simula un nuovo avvio del server.
+  const riavviato = new Proxy(db, {
+    get: (d, nome) => {
+      const valore: unknown = Reflect.get(d, nome);
+      return typeof valore === 'function' ? valore.bind(d) : valore;
+    },
+  });
+  await preparaDatabase(riavviato);
+  expect(await registro(db)).toMatchObject([{ id: ID, previsto: ORA, formato: 'A' }]);
+});
+
+it('il formato classico contiene solo identificativo e orario', async () => {
+  await accoda(db, ID, ORA, ORA, 'B');
+  await inviaScaduti(db, chiave, ORA, servizio(201));
+  expect(JSON.parse(await decifra(chiamate[0]!.init.body as ArrayBuffer, telefono))).toEqual({ id: ID, previsto: ORA });
+});
+
 it('distingue un problema di rete da chiavi sbagliate', async () => {
   const senzaRete = (async () => {
     throw new Error('connessione persa');
