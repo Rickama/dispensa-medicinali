@@ -43,6 +43,9 @@ export async function invia(
       web_push: 8030,
       mutable: true,
       notification: {
+        // Le versioni meno recenti di iOS leggono "mutable" solo qui dentro: senza, il service worker
+        // non viene chiamato e resta il testo generico.
+        mutable: true,
         title: 'Armadietto',
         body: "Hai un promemoria. Apri l'app.",
         navigate: `${iscrizione.origine}/`,

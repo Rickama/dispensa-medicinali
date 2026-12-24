@@ -112,6 +112,7 @@ it('il telefono decifra il messaggio, la firma è valida e non ci sono dati pers
     web_push: 8030,
     mutable: true,
     notification: {
+      mutable: true,
       title: 'Armadietto',
       body: "Hai un promemoria. Apri l'app.",
       navigate: 'https://armadietto.example/',

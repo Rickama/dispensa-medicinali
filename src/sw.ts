@@ -68,7 +68,9 @@ function leggiDati(evento: PushEvent): DatiPush {
   } catch {
     // Contenuto illeggibile: si mostra il testo generico.
   }
-  return (evento as PushEvent & { notification?: { data?: DatiPush } }).notification?.data ?? {};
+  const pronta = (evento as PushEvent & { notification?: { data?: DatiPush | null; tag?: string } }).notification;
+  // L'etichetta della notifica coincide con l'identificativo del promemoria.
+  return pronta?.data?.id ? pronta.data : { id: pronta?.tag || undefined };
 }
 
 const entro = <T>(ms: number, lavoro: Promise<T>): Promise<T | undefined> =>
