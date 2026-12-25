@@ -1,6 +1,6 @@
 # Fase 2: base. Progetto
 
-Data: 25 dicembre 2026. Stato: **in attesa dell'approvazione dell'utente**.
+Data: 25 dicembre 2026. Stato: **approvato dall'utente il 25 dicembre 2026**.
 
 Completa `SPEC.md`, che resta valida. Dove la specifica tace, la scelta è segnata con **[scelta]**: è una proposta, che l'utente può correggere.
 
