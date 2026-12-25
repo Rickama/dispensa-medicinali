@@ -239,7 +239,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (25 dicembre 2026)
 
-**Fase 1: codice pubblicato e prove sull'iPhone superate. Manca l'ok dell'utente a chiuderla. La fase 2 non è iniziata.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 in progettazione: nessun codice ancora scritto.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal commit `a96f230` di `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -337,9 +337,9 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 ## 20. Prossimi passi
 
 1. Fatto: prove della sezione 18 superate ed esiti registrati.
-2. Ottenere l'ok dell'utente a chiudere la fase 1, poi aggiornare la fase in `CLAUDE.md`.
+2. Fatto: fase 1 chiusa.
 3. Fatto: profili senza limite, Android con dati separati.
-4. Chiedere l'ok a iniziare la fase 2.
+4. Far approvare all'utente il progetto della fase 2, prima di scrivere codice.
 5. Fase 2, in quest'ordine: regole su orari, frequenze, scorte e scadenze con i loro test; database locale con migrazioni; schermate; backup.
 
 ### Riprendere il lavoro da una sessione nuova
