@@ -237,7 +237,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (25 dicembre 2026)
 
-**Fase 1 in corso: codice pubblicato, prove di affidabilità sull'iPhone in sospeso. La fase 2 non è iniziata.**
+**Fase 1: codice pubblicato e prove sull'iPhone superate. Manca l'ok dell'utente a chiuderla. La fase 2 non è iniziata.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal commit `a96f230` di `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -256,12 +256,22 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 | 16:55 | dichiarativo | +27 s | no | generico |
 | 16:56 | classico | +28 s | +29 s | letto dal telefono |
 
-- Il formato classico è quindi l'unico rimasto nel codice. È stato provato una sola volta sul telefono, a pochi minuti dalla programmazione: l'affidabilità nel tempo è ancora da dimostrare.
+- Il formato classico è quindi l'unico rimasto nel codice. Gli esiti delle prove di affidabilità sono nella sezione 18.
 - Il campo dell'orario non esce più dal riquadro, confermato dall'utente.
 
-## 18. Prove in sospeso
+## 18. Prove di affidabilità
 
-Le esegue solo l'utente, sul suo iPhone. **Nessun esito è ancora noto**: non vanno date per superate.
+Eseguite dall'utente sul suo iPhone il 24 e 25 dicembre 2026: **tutte superate**. Le istruzioni restano per ripeterle.
+
+### Esiti
+
+| Prova | Prevista | Inviata | Ricevuta dall'app | Testo |
+|---|---|---|---|---|
+| 1 e 3: dopo ore e dopo la notte | 25/12 08:00 | +27 s | +28 s | letto dal telefono |
+| 2: senza rete | 24/12 20:09 | +27 s | +31 min, al ritorno della rete | letto dal telefono |
+
+- Una sola notifica vale per le prove 1 e 3: programmata la sera prima, con l'app chiusa fino all'arrivo. L'utente ha confermato questa condizione e la modalità aereo della prova 2.
+- Tempo di calcolo: P99 6,4 ms su circa 1.200 esecuzioni, nessuna fallita. È il 99° percentile, non il massimo: ricontrollarlo nella fase 3, con più promemoria.
 
 ### Preparazione
 1. Aprire Armadietto dall'icona nella schermata Home, non da Safari.
@@ -313,7 +323,7 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 
 ## 19. Problemi aperti
 
-- **Nessuna riserva se iOS non avvia l'app.** Con il formato classico, se il service worker non parte non compare nulla. Il formato dichiarativo mostrerebbe almeno un testo generico, ma non quello locale. Decidere in base alle prove.
+- **Nessuna riserva se iOS non avvia l'app.** Con il formato classico, se il service worker non parte non compare nulla. Il formato dichiarativo mostrerebbe almeno un testo generico, ma non quello locale. Nelle prove non è mai successo, ma sono solo tre notifiche: tenerlo d'occhio nella fase 3.
 - **Notifiche perse dopo 12 ore senza rete.** È il tempo per cui Apple le conserva. Va deciso nella fase 3 se allungarlo, al massimo a 24 ore.
 - **Aggiornamento dell'app poco evidente.** Una versione nuova può richiedere due chiusure e riaperture. Migliorarlo nella fase 6.
 - **Testi di diagnosi provvisori.** La sezione Diagnosi e il testo "(Testo locale: …)" servono solo alla fase 1 e vanno tolti prima dell'uso reale.
@@ -324,8 +334,8 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 
 ## 20. Prossimi passi
 
-1. L'utente esegue le prove della sezione 18 e ne comunica l'esito.
-2. Se sono superate: registrare qui i risultati, aggiornare la fase in `CLAUDE.md` e chiedere l'ok a chiudere la fase 1.
+1. Fatto: prove della sezione 18 superate ed esiti registrati.
+2. Ottenere l'ok dell'utente a chiudere la fase 1, poi aggiornare la fase in `CLAUDE.md`.
 3. Chiarire con l'utente numero di profili e Android.
 4. Chiedere l'ok a iniziare la fase 2.
 5. Fase 2, in quest'ordine: regole su orari, frequenze, scorte e scadenze con i loro test; database locale con migrazioni; schermate; backup.
