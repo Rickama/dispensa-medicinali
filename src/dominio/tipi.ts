@@ -87,6 +87,7 @@ export interface Dati {
   dosi: Dose[];
 }
 
+/** 'secondo' è ogni richiamo di una dose non segnata: il nome resta quello già salvato sui telefoni. */
 export type TipoAvviso = 'dose' | 'secondo' | 'riepilogo' | 'rinnovo' | 'prova';
 
 /** Un avviso da ricevere. Il server ne conosce solo identificativo e orario. */

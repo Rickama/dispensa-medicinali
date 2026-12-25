@@ -24,11 +24,11 @@ Avvisare a ogni dose, con l'app chiusa e il telefono bloccato, su iPhone e su An
 | Avviso | Quando | Testo |
 |---|---|---|
 | Dose | All'orario previsto, o a quello rimandato | "Persona A · 08:00", poi "Medicinale X, 1 compressa" |
-| Secondo avviso | 30 minuti dopo, se non è segnata | "Non ancora segnata: Medicinale X, 1 compressa" |
+| Richiami | 5, 10 e 15 minuti dopo, se non è segnata (all'inizio era uno solo dopo 30 minuti, cambiato dall'utente il 25 dicembre 2026) | "Non ancora segnata: Medicinale X, 1 compressa" |
 | Scorte e scadenze | Alle 9:00, solo se c'è qualcosa di nuovo | Un solo riepilogo |
 | Rinnovo | Alle 9:00, quando restano 7 giorni di promemoria | "Apri Armadietto con la rete: i promemoria finiscono il …" |
 
-- Il secondo avviso prende il posto del primo, così non si accumulano. **[scelta]**
+- Ogni richiamo prende il posto dell'avviso precedente, così non si accumulano. **[scelta]**
 - Toccando una notifica si apre Oggi.
 - Segnare o saltare una dose toglie i suoi avvisi. Rimandarla li sposta. Annullare li rimette, se l'orario è ancora futuro.
 - Se la dose risulta già segnata quando arriva l'avviso, il testo dice "già registrata". Se la terapia è cambiata nel frattempo, dice che il promemoria non è più valido. Una notifica va mostrata comunque, perché iOS può revocare il permesso a chi non lo fa.

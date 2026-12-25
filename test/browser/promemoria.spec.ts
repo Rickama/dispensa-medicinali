@@ -158,13 +158,13 @@ test('aggiorna i dati esistenti, riusa il codice e tiene la coda uguale alle dos
 
   const prime = await righe(page);
   expect(prime.map((r) => [r.tipo, r.inviato])).toEqual(expect.arrayContaining([['dose', true], ['secondo', true]]));
-  expect(prime).toHaveLength(2);
+  expect(prime).toHaveLength(4);
   expect((await inCoda(page)).sort()).toEqual(prime.map((r) => r.id).sort());
 
   await page.getByRole('button', { name: 'Presa', exact: true }).click();
   await expect.poll(() => inCoda(page)).toEqual([]);
   await page.getByRole('button', { name: 'Annulla', exact: true }).click();
-  await expect.poll(async () => (await inCoda(page)).length).toBe(2);
+  await expect.poll(async () => (await inCoda(page)).length).toBe(4);
   expect(inviati.join()).not.toMatch(/Persona|Medicinale|compress/);
 });
 

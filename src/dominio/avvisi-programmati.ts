@@ -8,7 +8,8 @@ import type { Dati, Promemoria } from './tipi';
 
 export type Programmato = Pick<Promemoria, 'tipo' | 'quando' | 'terapia' | 'dose' | 'previsto'>;
 
-export const SECONDO_AVVISO = 30 * MINUTO;
+/** Se la dose non è segnata, l'avviso si ripete dopo questi tempi. */
+const RICHIAMI = [5 * MINUTO, 10 * MINUTO, 15 * MINUTO];
 /** Giorni di promemoria rimasti quando si chiede di aprire l'app. */
 export const GIORNI_RINNOVO = 7;
 const alleNove = (data: string) => istante(data, '09:00');
@@ -57,7 +58,7 @@ export function programmati(dati: Dati, adesso: number, mostrati: string[]): Pro
     const sue = dati.dosi.filter((d) => d.terapia === t.id);
     const registrate = new Map(sue.map((d) => [d.id, d]));
     const orari = new Map(
-      dosiPreviste(t, sue, adesso - SECONDO_AVVISO, limite)
+      dosiPreviste(t, sue, adesso - Math.max(...RICHIAMI), limite)
         .filter((p) => (registrate.get(p.id)?.stato ?? 'aperta') === 'aperta')
         .map((p) => [p.id, { previsto: p.previsto, orario: p.previsto }]),
     );
@@ -65,7 +66,7 @@ export function programmati(dati: Dati, adesso: number, mostrati: string[]): Pro
     for (const [dose, { previsto, orario }] of orari) {
       const riga = { terapia: t.id, dose, previsto };
       if (futuro(orario)) avvisi.push({ ...riga, tipo: 'dose', quando: orario });
-      if (futuro(orario + SECONDO_AVVISO)) avvisi.push({ ...riga, tipo: 'secondo', quando: orario + SECONDO_AVVISO });
+      for (const dopo of RICHIAMI) if (futuro(orario + dopo)) avvisi.push({ ...riga, tipo: 'secondo', quando: orario + dopo });
     }
     prosegue ||= t.a === null || t.a > limite;
   }
@@ -100,5 +101,5 @@ export function ancoraValido(riga: Programmato, dati: Dati): boolean {
     }
   }
   const orario = registrata?.rimandata ?? riga.previsto;
-  return riga.quando === orario + (riga.tipo === 'secondo' ? SECONDO_AVVISO : 0);
+  return riga.tipo === 'dose' ? riga.quando === orario : RICHIAMI.includes(riga.quando - orario);
 }

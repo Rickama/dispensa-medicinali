@@ -7,7 +7,7 @@ import type { TipoAvviso } from '../dominio/tipi';
 import { dataBreve, Pagina, quando, useApp } from './comuni';
 
 type Registro = Awaited<ReturnType<typeof leggiRegistro>>;
-const NOMI: Record<TipoAvviso, string> = { dose: 'Dose', secondo: 'Secondo avviso', riepilogo: 'Scorte e scadenze', rinnovo: 'Rinnovo', prova: 'Prova' };
+const NOMI: Record<TipoAvviso, string> = { dose: 'Dose', secondo: 'Richiamo', riepilogo: 'Scorte e scadenze', rinnovo: 'Rinnovo', prova: 'Prova' };
 
 function esito(v: Registro[number]): string {
   if (v.stato === 'in_invio') return 'Invio in corso';

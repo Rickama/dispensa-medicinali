@@ -92,20 +92,22 @@ self.addEventListener('push', (evento) => {
     (async () => {
       const adesso = Date.now();
       const { id, previsto } = leggiDati(evento);
+      // Si registra subito: se poi la notifica non compare, il registro dice comunque che l'avviso è arrivato.
+      const registrato = id ? entro(5000, segnaRicevuto(id, adesso)).catch(() => undefined) : undefined;
       const notifica = id ? await entro(2000, notificaLocale(id, adesso)).catch(() => null) : null;
       const quando = previsto ? ` delle ${dataOra(previsto).slice(-5)}` : '';
       // Va mostrata sempre: iOS può revocare il permesso a chi riceve un push senza mostrarlo.
       const opzioni: NotificationOptions & { renotify?: boolean } = {
         body: notifica?.corpo ?? `Promemoria${quando}. Apri l'app.`,
         tag: notifica?.tag ?? id ?? 'generico',
-        // Il secondo avviso prende il posto del primo, ma deve farsi sentire lo stesso.
+        // Un richiamo prende il posto dell'avviso prima, ma deve farsi sentire lo stesso.
         renotify: true,
         icon: '/icona-192.png',
         lang: 'it',
       };
       await entro(1000, togliPrecedenti(opzioni.tag!)).catch(() => undefined);
       await self.registration.showNotification(notifica?.titolo ?? 'Armadietto', opzioni);
-      if (id) await entro(2000, segnaRicevuto(id, adesso)).catch(() => undefined);
+      await registrato;
       if (notifica && notifica.mostrate.length > 0) {
         const { mostrate } = notifica;
         await entro(2000, cambiaMostrati((prima) => [...prima, ...mostrate])).catch(() => undefined);

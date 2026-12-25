@@ -173,6 +173,8 @@ it('il messaggio ha le intestazioni richieste e una firma che dura meno di 24 or
   const intestazioni = new Headers(chiamate[0]!.init.headers);
   expect(intestazioni.get('content-encoding')).toBe('aes128gcm');
   expect(intestazioni.get('urgency')).toBe('high');
+  // Con più di quattro etichette diverse Google può scartare gli avvisi di un telefono spento.
+  expect(intestazioni.has('topic')).toBe(false);
   const jwt = await verificaFirma(intestazioni.get('authorization')!, chiave);
   expect(jwt.sub).toBe('https://armadietto.example');
   expect(jwt.exp).toBeLessThanOrEqual(Date.now() / 1000 + 24 * 3600);

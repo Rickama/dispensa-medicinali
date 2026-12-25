@@ -51,6 +51,7 @@ export async function invia(
     return { tipo: 'errore', http: null, motivo: `preparazione: ${descrivi(errore)}` };
   }
   try {
+    // Niente Topic: Google conserva al massimo quattro etichette diverse per telefono, e le altre si perdono.
     const risposta = await chiama(iscrizione.endpoint, {
       method: 'POST',
       headers: {
@@ -58,7 +59,6 @@ export async function invia(
         'Content-Encoding': 'aes128gcm',
         'Content-Type': 'application/octet-stream',
         TTL: String(DURATA_SECONDI),
-        Topic: promemoria.id,
         Urgency: 'high',
       },
       body: corpo,

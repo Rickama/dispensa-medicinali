@@ -18,30 +18,33 @@ const vedi = (d: Dati, quando = adesso, mostrati: string[] = []) =>
 
 const sera = terapia({ tipo: 'giornaliera', orari: ['20:00'] }, { a: istante('2026-12-27', '00:00') });
 const id = 't|2026-12-25T20:00';
+/** La dose e i suoi tre richiami. */
+const conRichiami = (giorno: string, ...orari: string[]) => orari.map((o, i) => `${i ? 'secondo' : 'dose'} ${giorno} ${o}`);
+const domani = conRichiami('12-26', '20:00', '20:05', '20:10', '20:15');
 
 describe('avvisi delle dosi', () => {
-  it('uno all’orario e uno 30 minuti dopo', () => {
-    expect(vedi(dati([sera]))).toEqual(['dose 12-25 20:00', 'secondo 12-25 20:30', 'dose 12-26 20:00', 'secondo 12-26 20:30']);
+  it('uno all’orario e tre richiami, dopo 5, 10 e 15 minuti', () => {
+    expect(vedi(dati([sera]))).toEqual([...conRichiami('12-25', '20:00', '20:05', '20:10', '20:15'), ...domani]);
   });
   it('una dose già segnata, anche in anticipo, non ne ha', () => {
     for (const stato of ['presa', 'saltata'] as const) {
       const d = dose({ id, previsto: alle('20:00'), stato, effettivo: adesso, segnata: adesso });
-      expect(vedi(dati([sera], [d]))).toEqual(['dose 12-26 20:00', 'secondo 12-26 20:30']);
+      expect(vedi(dati([sera], [d]))).toEqual(domani);
     }
   });
-  it('una dose rimandata li sposta entrambi, anche oltre la mezzanotte e la fine della terapia', () => {
+  it('una dose rimandata li sposta tutti, anche oltre la mezzanotte e la fine della terapia', () => {
     const d = dose({ id: 't|2026-12-26T20:00', previsto: alle('20:00', '2026-12-26'), rimandata: alle('23:45', '2026-12-26') });
-    expect(vedi(dati([sera], [d])).slice(2)).toEqual(['dose 12-26 23:45', 'secondo 12-27 00:15']);
+    expect(vedi(dati([sera], [d])).slice(4)).toEqual([...conRichiami('12-26', '23:45', '23:50', '23:55'), 'secondo 12-27 00:00']);
   });
-  it('dopo l’orario resta solo il secondo avviso', () => {
-    expect(vedi(dati([sera]), alle('20:10')).slice(0, 2)).toEqual(['secondo 12-25 20:30', 'dose 12-26 20:00']);
-    expect(vedi(dati([sera]), alle('20:30'))[0]).toBe('dose 12-26 20:00');
+  it('dopo l’orario restano solo i richiami non ancora passati', () => {
+    expect(vedi(dati([sera]), alle('20:05')).slice(0, 3)).toEqual(['secondo 12-25 20:10', 'secondo 12-25 20:15', 'dose 12-26 20:00']);
+    expect(vedi(dati([sera]), alle('20:15'))[0]).toBe('dose 12-26 20:00');
   });
   it('dall’orario effettivo avvisa solo per la dose aperta', () => {
     const ore = terapia({ tipo: 'ore', ore: 8, prima: alle('14:00'), conta: 'effettivo' });
-    expect(vedi(dati([ore]))).toEqual(['dose 12-25 14:00', 'secondo 12-25 14:30']);
+    expect(vedi(dati([ore]))).toEqual(conRichiami('12-25', '14:00', '14:05', '14:10', '14:15'));
     const presa = dose({ id: 't|0', numero: 0, previsto: alle('14:00'), stato: 'presa', effettivo: alle('11:00'), segnata: adesso });
-    expect(vedi(dati([ore], [presa]))).toEqual(['dose 12-25 19:00', 'secondo 12-25 19:30']);
+    expect(vedi(dati([ore], [presa]))).toEqual(conRichiami('12-25', '19:00', '19:05', '19:10', '19:15'));
   });
   it('al bisogno non avvisa', () => expect(programmati(dati([terapia({ tipo: 'bisogno' })]), adesso, [])).toEqual([]));
   it('copre 30 giorni e segue l’orologio nel cambio dell’ora', () => {
@@ -102,10 +105,12 @@ describe('testo alla ricezione', () => {
   it('dice chi, quando, cosa e quanto', () => {
     expect(componi(riga(), dati([sera]), arrivo, [])).toMatchObject({ titolo: 'Persona A · 20:00', corpo: 'Medicinale X, 1 compressa' });
   });
-  it('il secondo avviso sostituisce il primo e conserva l’orario della dose', () => {
-    const secondo = componi(riga({ tipo: 'secondo', quando: alle('20:30') }), dati([sera]), alle('20:30'), []);
-    expect(secondo).toMatchObject({ titolo: 'Persona A · 20:00', corpo: 'Non ancora segnata: Medicinale X, 1 compressa' });
-    expect(secondo.tag).toBe(componi(riga(), dati([sera]), arrivo, []).tag);
+  it('ogni richiamo sostituisce l’avviso prima e conserva l’orario della dose', () => {
+    for (const ora of ['20:05', '20:10', '20:15']) {
+      const richiamo = componi(riga({ tipo: 'secondo', quando: alle(ora) }), dati([sera]), alle(ora), []);
+      expect(richiamo).toMatchObject({ titolo: 'Persona A · 20:00', corpo: 'Non ancora segnata: Medicinale X, 1 compressa' });
+      expect(richiamo.tag).toBe(componi(riga(), dati([sera]), arrivo, []).tag);
+    }
   });
   it('se arriva il giorno dopo riporta anche la data', () => {
     expect(componi(riga(), dati([sera]), alle('07:00', '2026-12-26'), []).titolo).toBe('Persona A · 25/12 20:00');
@@ -120,7 +125,11 @@ describe('testo alla ricezione', () => {
       expect(componi(riga(), d, arrivo, []).corpo).toContain('non è più valido');
       expect(ancoraValido(riga(), d)).toBe(false);
     }
-    expect(ancoraValido(riga({ quando: alle('21:30'), tipo: 'secondo' }), dati([sera], [rimandata]))).toBe(true);
+    const richiamo = riga({ quando: alle('21:15'), tipo: 'secondo' });
+    expect(ancoraValido(richiamo, dati([sera], [rimandata]))).toBe(true);
+    expect(componi(richiamo, dati([sera], [rimandata]), alle('21:15'), []).titolo).toBe('Persona A · 21:00');
+    // I richiami a 30 minuti della versione precedente non valgono più.
+    expect(ancoraValido(riga({ quando: alle('21:30'), tipo: 'secondo' }), dati([sera], [rimandata]))).toBe(false);
   });
   it('riepiloga solo le novità e restituisce cosa ha mostrato', () => {
     const d = dati([], [], [confezione('c', '2027-01-02', 1000)]);

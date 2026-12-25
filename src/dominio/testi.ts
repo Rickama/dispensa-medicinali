@@ -1,5 +1,5 @@
 /** Testo di una notifica, composto sul telefono nel momento in cui arriva. */
-import { ancoraValido, eventi, GIORNI_RINNOVO, SECONDO_AVVISO } from './avvisi-programmati';
+import { ancoraValido, eventi, GIORNI_RINNOVO } from './avvisi-programmati';
 import { conUnita } from './quantita';
 import { dataDi, oraDi, piuGiorni } from './tempo';
 import type { Dati, Promemoria } from './tipi';
@@ -34,13 +34,14 @@ export function componi(riga: Promemoria, dati: Dati, adesso: number, mostrati: 
     }
     case 'dose':
     case 'secondo': {
-      const orario = riga.quando - (riga.tipo === 'secondo' ? SECONDO_AVVISO : 0);
+      const registrata = dati.dosi.find((d) => d.id === riga.dose);
+      const orario = riga.tipo === 'dose' ? riga.quando : (registrata?.rimandata ?? riga.previsto!);
       const data = dataDi(orario) === dataDi(adesso) ? '' : `${giornoMese(dataDi(orario)).slice(0, 5)} `;
       const t = dati.terapie.find((x) => x.id === riga.terapia);
       const m = dati.medicinali.find((x) => x.id === t?.medicinale);
       const p = dati.profili.find((x) => x.id === t?.profilo);
       const intestazione = { ...base, tag: riga.dose!, titolo: `${p?.nome ?? 'Armadietto'} · ${data}${oraDi(orario)}` };
-      const stato = dati.dosi.find((d) => d.id === riga.dose)?.stato;
+      const stato = registrata?.stato;
       if (m && (stato === 'presa' || stato === 'saltata')) return { ...intestazione, corpo: `${m.nome}: già registrata.` };
       if (!t || !m || !ancoraValido(riga, dati)) {
         return { ...intestazione, corpo: "Questo promemoria non è più valido: la terapia o l'orario è cambiato. Controlla nell'app." };
