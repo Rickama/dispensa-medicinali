@@ -19,7 +19,7 @@ Stato, prove in sospeso, problemi aperti e prossimi passi: `SPEC.md`, sezioni 17
 - Una confezione scaduta non viene mai scalata in automatico.
 - Nomi di persone e medicinali non lasciano mai il telefono. Il server vede solo iscrizione push, identificativi casuali, orari e stato di invio.
 - Le foto non vanno mai a servizi esterni.
-- Il repository è pubblico: nessun segreto e nessun dato personale o sanitario reale in codice, test, esempi o commit.
+- Il repository è pubblico: mai scrivere chiavi, codici, l'indirizzo dell'app o dati personali e sanitari reali in codice, test, esempi, documenti o commit.
 - Chiavi e token non si chiedono in chat: li inserisce l'utente nei secret di Cloudflare.
 - Niente loghi o grafiche dei marchi.
 - Lavora solo in questo repository.
@@ -41,6 +41,12 @@ Stato, prove in sospeso, problemi aperti e prossimi passi: `SPEC.md`, sezioni 17
 - Le regole su orari, scorte e scadenze stanno in `src/dominio/`, senza dipendere da interfaccia o database, e hanno sempre un test.
 - Fuso Europe/Rome. Cambio dell'ora e mesi corti: `SPEC.md`, sezione 4.
 - Quantità in millesimi interi, mai decimali.
+
+## Metodo di lavoro
+- `superpowers` per progettare e sviluppare funzioni nuove.
+- `threejs-skills` per il 3D e `gsap-skills` per le animazioni: sono scelte volute, non sostituirle.
+- `ponytail` per tenere il codice semplice, senza togliere ciò che l'utente ha chiesto.
+- Non rifare ciò che funziona già.
 
 ## Git
 - Commit e push sul branch di lavoro sono liberi.

@@ -333,5 +333,6 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 ### Riprendere il lavoro da una sessione nuova
 - Partire dal branch `claude/affectionate-hypatia-xbd0qv`: queste sezioni si trovano lì finché non viene unito a `main`.
 - Eseguire `npm ci`, poi `npm test` e `npm run test:e2e`. Non servono chiavi: i test creano valori finti.
+- I test nel browser richiedono Chromium: `npx playwright install chromium`. Su Windows, dall'app Claude, impostare prima `PLAYWRIGHT_BROWSERS_PATH=0`, sia per installarlo sia per i test: finisce in `node_modules` e va reinstallato dopo ogni `npm ci`.
 - Solo per `npm run dev` serve un file `.dev.vars`, ignorato da git, con valori **di prova** per `CODICE_ACCESSO` e `CHIAVE_PUSH`. Non usare quelli veri.
 - I secret veri esistono solo in Cloudflare, dove non si possono rileggere. Il codice di accesso è anche nel gestore di password dell'utente. Se si perde, si genera un codice nuovo e si sostituisce in Cloudflare e nell'app. Se si cambia `CHIAVE_PUSH`, bisogna riattivare le notifiche sull'iPhone.
