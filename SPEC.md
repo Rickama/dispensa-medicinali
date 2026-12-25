@@ -102,7 +102,7 @@ In quest'ordine:
 
 - Il server conserva solo l'iscrizione push, identificativi casuali, orari e stato di invio. Nomi di persone e medicinali restano sul telefono.
 - Gli endpoint sono protetti da un codice segreto scelto dall'utente, salvato nei secret di Cloudflare e inserito una sola volta nell'app.
-- Le chiavi push si generano sul telefono dell'utente, che le copia nei secret di Cloudflare.
+- Le chiavi push si generano nel browser dell'utente, che le copia nei secret di Cloudflare.
 - I secret sono due: `CODICE_ACCESSO` (almeno 16 caratteri) e `CHIAVE_PUSH` (chiave privata). La chiave pubblica si ricava da quella privata.
 - Nella firma inviata ad Apple il contatto obbligatorio è l'indirizzo dell'app, non un'email.
 - Chiavi e token MAI nel codice, nel repository o in chat.
@@ -193,7 +193,7 @@ test/          dominio, dati, server, percorsi nel browser
 
 Il repository è collegato a Cloudflare, che pubblica quando si aggiorna `main`. Unire a `main` equivale quindi a pubblicare e richiede sempre un ok esplicito, anche per la prova della fase 1. Le build di anteprima degli altri branch vanno disattivate.
 
-Il database D1 si crea alla prima pubblicazione. Secondo la documentazione, il token che Cloudflare genera da solo non include il permesso D1: va aggiunto a mano, se la pubblicazione lo richiede.
+Il database D1 si crea alla prima pubblicazione. Il token generato da Cloudflare è bastato, senza aggiungere permessi.
 
 ## 13. Fasi
 
@@ -234,3 +234,104 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - L'app si apre e funziona offline.
 - Un backup esportato e reimportato restituisce gli stessi dati.
 - L'utente ha confermato sul suo iPhone notifiche, scansione e fluidità del 3D. Queste prove le fa solo l'utente: non vanno dichiarate superate al suo posto.
+
+## 17. Stato attuale (25 dicembre 2026)
+
+**Fase 1 in corso: codice pubblicato, prove di affidabilità sull'iPhone in sospeso. La fase 2 non è iniziata.**
+
+### Online
+- App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal commit `a96f230` di `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
+- Cloudflare pubblica a ogni aggiornamento di `main`, con `npm run build` e poi `npx wrangler deploy`. Le build di anteprima sono disattivate.
+- Il database D1 è stato creato da solo alla prima pubblicazione, senza aggiungere permessi al token.
+- I due secret sono inseriti in Settings > Runtime variables and secrets > **Production**. La sezione simile delle build non va usata: l'app non la vede.
+- Il controllo della coda parte circa 27 secondi dopo l'inizio di ogni minuto.
+
+### Verificato
+- Test automatici, rieseguiti il 25 dicembre 2026: 28 su orari e server, 5 nel browser, tutti superati.
+- Sull'iPhone dell'utente, iOS 27.2.1, app chiusa e telefono bloccato, 24 dicembre 2026:
+
+| Prova | Formato | Inviata | Ricevuta dall'app | Testo |
+|---|---|---|---|---|
+| 16:44 | dichiarativo | +27 s | no | generico |
+| 16:55 | dichiarativo | +27 s | no | generico |
+| 16:56 | classico | +28 s | +29 s | letto dal telefono |
+
+- Il formato classico è quindi l'unico rimasto nel codice. È stato provato una sola volta sul telefono, a pochi minuti dalla programmazione: l'affidabilità nel tempo è ancora da dimostrare.
+- Il campo dell'orario non esce più dal riquadro, confermato dall'utente.
+
+## 18. Prove in sospeso
+
+Le esegue solo l'utente, sul suo iPhone. **Nessun esito è ancora noto**: non vanno date per superate.
+
+### Preparazione
+1. Aprire Armadietto dall'icona nella schermata Home, non da Safari.
+2. Controllare che nel Registro i titoli siano "Prevista …" e non "Prova A/B, prevista …". Nel secondo caso è in uso la versione vecchia: chiudere l'app dal selettore, riaprirla, aspettare 10 secondi, poi chiuderla e riaprirla ancora.
+3. Controllare che compaia "Notifiche attive su questo telefono".
+4. Programmare ogni prova con "Oppure a un orario scelto". Ogni prova deve comparire nel Registro come "In coda".
+
+In tutte le prove il testo atteso è "Prova delle HH:MM: testo letto dal telefono."
+
+### Prova 1: dopo alcune ore
+1. Programmare un orario ad almeno 3 ore di distanza.
+2. Chiudere l'app dal selettore e non riaprirla fino alla notifica.
+
+**Esito atteso:** arriva entro un minuto dall'orario previsto. Il Registro riporta "Inviata" e "Ricevuta" con circa +30 s.
+
+### Prova 2: senza rete
+1. Programmare un orario comodo, non a cavallo della prova 1.
+2. Cinque minuti prima attivare la modalità aereo e controllare che anche il Wi-Fi sia spento.
+3. Disattivarla dieci minuti dopo l'orario previsto.
+
+**Esito atteso:** nessuna notifica mentre manca la rete, poi arriva poco dopo il ritorno della connessione. Il Registro riporta "Inviata" con circa +30 s e "Ricevuta" con circa +10 minuti.
+
+### Prova 3: dopo la notte
+1. Programmare un orario del mattino seguente.
+2. Lasciare il telefono bloccato tutta la notte, con l'app chiusa.
+3. Controllare che Sonno, Non disturbare o altre modalità non silenzino gli avvisi a quell'ora.
+
+**Esito atteso:** come la prova 1.
+
+### Misura: tempo di calcolo
+In Cloudflare aprire `armadietto` > Metrics e leggere CPU Time, dopo le prove.
+
+**Esito atteso:** sotto 10 ms, il limite gratuito per esecuzione, e zero errori. In locale un invio ha richiesto circa 6 ms la prima volta e 1,3 ms a regime.
+
+### Cosa raccogliere
+Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notifiche mancanti o con un testo diverso.
+
+### Come leggere un esito diverso
+
+| Cosa si vede | Significato |
+|---|---|
+| "Non inviata" nel Registro | L'invio è fallito: accanto ci sono codice e motivo |
+| "In coda" dopo l'orario previsto | Il controllo ogni minuto non parte, o sta riprovando: guardare i log del Worker |
+| "Inviata", ma nessuna notifica | Apple ha accettato il messaggio e l'iPhone non l'ha mostrato: controllare rete e modalità attive |
+| Notifica arrivata, ma "Ricezione non registrata" | Il service worker non ha salvato l'ora di arrivo |
+| "(Testo locale: non trovato)" o "errore" nella notifica | L'app è partita, ma non ha letto i dati sul telefono |
+
+**Fase 1 superata** se tutte e tre le notifiche arrivano con il testo atteso e il calcolo resta sotto 10 ms. Altrimenti si rivede l'approccio prima della fase 2.
+
+## 19. Problemi aperti
+
+- **Nessuna riserva se iOS non avvia l'app.** Con il formato classico, se il service worker non parte non compare nulla. Il formato dichiarativo mostrerebbe almeno un testo generico, ma non quello locale. Decidere in base alle prove.
+- **Notifiche perse dopo 12 ore senza rete.** È il tempo per cui Apple le conserva. Va deciso nella fase 3 se allungarlo, al massimo a 24 ore.
+- **Aggiornamento dell'app poco evidente.** Una versione nuova può richiedere due chiusure e riaperture. Migliorarlo nella fase 6.
+- **Testi di diagnosi provvisori.** La sezione Diagnosi e il testo "(Testo locale: …)" servono solo alla fase 1 e vanno tolti prima dell'uso reale.
+- **Colonna inutilizzata.** La tabella `promemoria` online ha una colonna `formato` rimasta dal confronto. È innocua: si può togliere nella fase 3.
+- **Dipendenze di build.** `npm audit` ha segnalato 4 avvisi di gravità media in strumenti collegati a `vite-plugin-pwa`, non inclusi nell'app. La correzione proposta richiede una versione precedente: ricontrollare a ogni fase.
+- **Dati non confermati.** Il numero di profili, 5, è ancora un'ipotesi.
+- **Android.** L'utente ha chiesto se è fattibile. Lo è, aggiungendo il servizio push di Google e adattando i testi. Usare Android e iPhone con gli **stessi dati** richiede invece la sincronizzazione, oggi esclusa. Va chiarito **prima della fase 2**, perché cambia il database.
+
+## 20. Prossimi passi
+
+1. L'utente esegue le prove della sezione 18 e ne comunica l'esito.
+2. Se sono superate: registrare qui i risultati, aggiornare la fase in `CLAUDE.md` e chiedere l'ok a chiudere la fase 1.
+3. Chiarire con l'utente numero di profili e Android.
+4. Chiedere l'ok a iniziare la fase 2.
+5. Fase 2, in quest'ordine: regole su orari, frequenze, scorte e scadenze con i loro test; database locale con migrazioni; schermate; backup.
+
+### Riprendere il lavoro da una sessione nuova
+- Partire dal branch `claude/affectionate-hypatia-xbd0qv`: queste sezioni si trovano lì finché non viene unito a `main`.
+- Eseguire `npm ci`, poi `npm test` e `npm run test:e2e`. Non servono chiavi: i test creano valori finti.
+- Solo per `npm run dev` serve un file `.dev.vars`, ignorato da git, con valori **di prova** per `CODICE_ACCESSO` e `CHIAVE_PUSH`. Non usare quelli veri.
+- I secret veri esistono solo in Cloudflare, dove non si possono rileggere. Il codice di accesso è anche nel gestore di password dell'utente. Se si perde, si genera un codice nuovo e si sostituisce in Cloudflare e nell'app. Se si cambia `CHIAVE_PUSH`, bisogna riattivare le notifiche sull'iPhone.
