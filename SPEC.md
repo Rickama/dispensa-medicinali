@@ -240,7 +240,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (25 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 costruita sul branch di lavoro: non è pubblicata né provata su telefoni reali. Progetti approvati in `docs/superpowers/specs/`.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 pubblicata il 25 dicembre 2026 (commit `db1f8a2`), prove sui telefoni in corso. Progetti approvati in `docs/superpowers/specs/`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal branch `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -249,7 +249,9 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - I due secret sono inseriti in Settings > Runtime variables and secrets > **Production**. La sezione simile delle build non va usata: l'app non la vede.
 - Il controllo della coda parte circa 27 secondi dopo l'inizio di ogni minuto.
 
-### Fase 3, solo in locale
+### Fase 3
+- iPhone, 25 dicembre 2026: prova, dose e secondo avviso arrivati a schermo bloccato, il primo a +28 s. Il secondo avviso si aggiungeva al primo invece di sostituirlo: corretto togliendo il primo, da confermare sul telefono.
+- Android, 25 dicembre 2026: inviate a +27 s, ricevute a +60 s (prova) e +78 s (dose). La dose è comparsa solo aprendo l'app: vedi sezione 19.
 - 160 test automatici e 18 percorsi nel browser superati, tipi senza errori. Iscrizione push e consegna sono simulate: le notifiche vere le confermano solo i telefoni.
 - Tempo di calcolo per 5 invii, misurato sul PC: circa 1,1 ms, senza le operazioni sul database. Il valore reale va letto in Cloudflare.
 
@@ -335,7 +337,7 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 - **Aggiornamento dell'app poco evidente.** Una versione nuova può richiedere due chiusure e riaperture. Migliorarlo nella fase 6.
 - **Resti della fase 1.** Sul server le tabelle `iscrizione` e `promemoria`, sul telefono il database `armadietto-prova`: non servono più, tranne il codice di accesso che l'app copia da lì. Eliminarli richiede l'ok dell'utente.
 - **Dipendenze di build.** `npm audit` ha segnalato 4 avvisi di gravità media in strumenti collegati a `vite-plugin-pwa`, non inclusi nell'app. La correzione proposta richiede una versione precedente: ricontrollare a ogni fase.
-- **Android mai provato.** Il server gestisce più telefoni e il servizio di Google, ma solo nei test.
+- **Android: consegna in ritardo ad app chiusa.** Il server ha inviato in orario, con urgenza alta, ma la notifica è comparsa solo aprendo l'app. Causa probabile, da verificare: il risparmio energetico del telefono blocca Chrome in sottofondo. Finché non è risolto, su Android i promemoria non sono affidabili.
 - **Dosi doppie tra telefoni.** Con dati separati, una dose segnata su un telefono non risulta sull'altro: la stessa terapia va gestita da un solo telefono.
 
 ## 20. Prossimi passi

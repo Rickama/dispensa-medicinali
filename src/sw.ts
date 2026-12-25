@@ -76,6 +76,11 @@ function leggiDati(evento: PushEvent): DatiPush {
 const entro = <T>(ms: number, lavoro: Promise<T>): Promise<T> =>
   Promise.race([lavoro, new Promise<never>((_, rifiuta) => setTimeout(() => rifiuta(new Error('tempo scaduto')), ms))]);
 
+/** Su iOS 27.2.1 una notifica con la stessa etichetta si aggiunge invece di sostituire: la precedente va tolta a mano. */
+async function togliPrecedenti(tag: string): Promise<void> {
+  for (const n of await self.registration.getNotifications()) if (n.tag === tag) n.close();
+}
+
 async function notificaLocale(id: string, adesso: number): Promise<Notifica | null> {
   const riga = await leggiPromemoria(id);
   if (!riga) return null;
@@ -98,6 +103,7 @@ self.addEventListener('push', (evento) => {
         icon: '/icona-192.png',
         lang: 'it',
       };
+      await entro(1000, togliPrecedenti(opzioni.tag!)).catch(() => undefined);
       await self.registration.showNotification(notifica?.titolo ?? 'Armadietto', opzioni);
       if (id) await entro(2000, segnaRicevuto(id, adesso)).catch(() => undefined);
       if (notifica && notifica.mostrate.length > 0) {
