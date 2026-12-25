@@ -49,6 +49,23 @@ export function dosiDiOggi(terapie: Terapia[], dosi: Dose[], adesso: number): Vo
   return voci.sort((a, b) => Number(b.prima) - Number(a.prima) || a.orario - b.orario);
 }
 
+/** Storico: tutte le dosi previste in un giorno, segnate o no, più quelle al bisogno registrate. */
+export function dosiDelGiorno(terapie: Terapia[], dosi: Dose[], data: string): VoceOggi[] {
+  const da = istante(data, '00:00');
+  const a = istante(piuGiorni(data, 1), '00:00');
+  const voci = terapie.flatMap((terapia) => {
+    const sue = dosi.filter((d) => d.terapia === terapia.id);
+    const registrate = new Map(sue.map((d) => [d.id, d]));
+    const previste = new Map(sue.filter((d) => d.previsto >= da && d.previsto < a).map((d) => [d.id, d as Prevista]));
+    for (const p of dosiPreviste(terapia, sue, da, a)) previste.set(p.id, p);
+    return [...previste.values()].map(({ id, numero, previsto }): VoceOggi => {
+      const registrata = registrate.get(id) ?? null;
+      return { prevista: { id, numero, previsto }, terapia, orario: registrata?.rimandata ?? previsto, stato: registrata?.stato ?? 'aperta', registrata, prima: false };
+    });
+  });
+  return voci.sort((x, y) => x.prevista.previsto - y.prevista.previsto);
+}
+
 /** Trenta minuti dopo l'orario previsto o, se è già passato, dopo adesso. */
 export const orarioRinviato = (orario: number, adesso: number): number =>
   Math.ceil(Math.max(orario, adesso) / MINUTO) * MINUTO + 30 * MINUTO;

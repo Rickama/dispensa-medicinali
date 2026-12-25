@@ -5,10 +5,11 @@ import { Altro, ModuloProfilo } from './schermate/Altro';
 import { App, type Contesto } from './schermate/comuni';
 import { DettaglioMedicinale, Inventario, ModuloMedicinale } from './schermate/Inventario';
 import { Oggi } from './schermate/Oggi';
+import { Storico } from './schermate/Storico';
 import { ModuloTerapia, Terapie } from './schermate/Terapie';
 
 const SCHEDE = [['oggi', 'Oggi'], ['inventario', 'Inventario'], ['terapie', 'Terapie'], ['altro', 'Altro']] as const;
-const SCHEDA_DI: Record<string, string> = { medicinale: 'inventario', terapia: 'terapie', profilo: 'altro' };
+const SCHEDA_DI: Record<string, string> = { medicinale: 'inventario', terapia: 'terapie', profilo: 'altro', storico: 'oggi' };
 
 const percorsoAttuale = () => location.hash.replace(/^#\//, '') || 'oggi';
 
@@ -23,6 +24,8 @@ function Schermata({ percorso }: { percorso: string }) {
       return <Terapie />;
     case 'terapia':
       return <ModuloTerapia key={id} id={id} />;
+    case 'storico':
+      return <Storico />;
     case 'altro':
       return <Altro />;
     case 'profilo':

@@ -4,7 +4,7 @@ Web app (PWA) in italiano, a uso familiare, per iPhone e Android: ricorda le ter
 
 I dettagli sono in `SPEC.md`: leggi la sezione che ti serve prima di lavorare su una funzione.
 
-**Fase attuale: 2, base (consegna 1 costruita, da provare sul telefono; consegna 2 da iniziare)**
+**Fase attuale: 2, base (consegna 1 pubblicata e provata dall'utente; consegna 2 costruita, da pubblicare e provare)**
 
 Stato, esiti delle prove, problemi aperti e prossimi passi: `SPEC.md`, sezioni 17-20.
 

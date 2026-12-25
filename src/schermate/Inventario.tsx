@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { eliminaMedicinale, salvaConfezione, salvaMedicinale } from '../dati/archivio';
+import { filtra, type Filtro } from '../dominio/inventario';
 import { conUnita, leggiQuantita, scriviQuantita } from '../dominio/quantita';
 import { scortaValida, statoScadenza } from '../dominio/scorte';
 import { dataDi, fineMese } from '../dominio/tempo';
@@ -8,8 +9,13 @@ import { dataBreve, nuovoId, Pagina, perNome, Scelta, Testo, useApp, vai } from 
 
 const STATI = { scaduta: '✕ scaduta', entro7: '! scade entro 7 giorni', entro30: 'scade entro 30 giorni', valida: '' };
 
+/** Resta impostato quando si torna dal dettaglio di un medicinale. */
+let ultimoFiltro: Filtro = { testo: '', categoria: '', stato: '' };
+
 export function Inventario() {
   const { dati, adesso } = useApp();
+  const [filtro, setFiltro] = useState(ultimoFiltro);
+  const cambia = (parte: Partial<Filtro>) => setFiltro((ultimoFiltro = { ...filtro, ...parte }));
   const oggi = dataDi(adesso);
   const riga = (m: Medicinale) => {
     const sue = dati.confezioni.filter((c) => c.medicinale === m.id && !c.rimossa);
@@ -22,12 +28,21 @@ export function Inventario() {
       </li>
     );
   };
-  const elenco = [...dati.medicinali].sort(perNome);
+  const elenco = filtra(dati.medicinali, dati.confezioni, filtro, oggi).sort(perNome);
   const archiviati = elenco.filter((m) => m.archiviato);
   return (
     <>
       <header><h1>Inventario</h1></header>
       <button type="button" onClick={() => vai('medicinale/nuovo')}>Nuovo medicinale</button>
+      {dati.medicinali.length > 0 && (
+        <div class="scheda">
+          <Testo nome="Cerca per nome o principio attivo" valore={filtro.testo} cambia={(testo) => cambia({ testo })} />
+          <Scelta nome="Categoria" valore={filtro.categoria || 'tutte'} cambia={(v) => cambia({ categoria: v === 'tutte' ? '' : v })} voci={[['tutte', 'Tutte'], ...CATEGORIE]} />
+          <Scelta nome="Scadenza" valore={filtro.stato || 'tutte'} cambia={(v) => cambia({ stato: v === 'tutte' ? '' : v })}
+            voci={[['tutte', 'Tutte'], ['inScadenza', 'In scadenza entro 30 giorni'], ['scaduti', 'Con confezioni scadute']]} />
+        </div>
+      )}
+      {dati.medicinali.length > 0 && elenco.length === 0 && <p>Nessun medicinale corrisponde alla ricerca.</p>}
       {elenco.length > archiviati.length && <section><ul>{elenco.filter((m) => !m.archiviato).map(riga)}</ul></section>}
       {archiviati.length > 0 && <details><summary>Archiviati ({archiviati.length})</summary><ul>{archiviati.map(riga)}</ul></details>}
     </>

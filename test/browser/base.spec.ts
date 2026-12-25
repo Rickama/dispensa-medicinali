@@ -249,3 +249,50 @@ test('un backup reimportato restituisce gli stessi dati, uno guasto non cambia n
   await expect(page.getByRole('link', { name: 'Persona A' })).toBeVisible();
   expect(JSON.parse(await esporta()).dati).toEqual(JSON.parse(originale).dati);
 });
+
+test('cerca e filtra l’inventario, e tiene i filtri tornando dal dettaglio', async ({ page }) => {
+  await creaMedicinale(page, [['2026-11', '5']]);
+  await sezione(page, 'Inventario');
+  await page.getByLabel('Scadenza').selectOption('inScadenza');
+  await expect(page.getByText('Nessun medicinale corrisponde')).toBeVisible();
+  await page.getByLabel('Scadenza').selectOption('scaduti');
+  await page.getByLabel(/^Cerca/).fill('medicinale x');
+  await page.getByRole('link', { name: 'Medicinale X' }).click();
+  await page.getByRole('link', { name: '‹ Indietro' }).click();
+  await expect(page.getByLabel(/^Cerca/)).toHaveValue('medicinale x');
+  await expect(page.getByLabel('Scadenza')).toHaveValue('scaduti');
+  await expect(page.getByRole('link', { name: 'Medicinale X' })).toBeVisible();
+});
+
+test('nello storico segna una dose vecchia con l’ora scelta, la filtra e la annulla', async ({ page }) => {
+  await creaProfilo(page, 'Persona B');
+  await creaProfilo(page);
+  await creaMedicinale(page, [['2028-01', '10']]);
+  await creaTerapia(page, 'giornaliera', allOra(page, '18:00'));
+  // Tre giorni dopo la dose del 25 non è più in Oggi.
+  await page.clock.setFixedTime(new Date('2026-12-28T12:00:00+01:00'));
+  await page.goto('/#/storico');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Dopo ›' })).toBeDisabled();
+  await page.getByLabel('Giorno').fill('2026-12-25');
+  await expect(page.getByRole('heading', { name: 'venerdì 25 dicembre' })).toBeVisible();
+  await expect(page.getByText('! non segnata')).toBeVisible();
+
+  await premi(page, 'Presa');
+  await expect(page.getByLabel('Nuovo orario')).toHaveValue('2026-12-25T18:00');
+  await page.getByLabel('Nuovo orario').fill('2026-12-28T12:01');
+  await premi(page, 'Salva');
+  await expect(page.getByText("L'ora non può essere nel futuro.")).toBeVisible();
+  await page.getByLabel('Nuovo orario').fill('2026-12-25T18:20');
+  await premi(page, 'Salva');
+  await expect(page.getByText('✓ presa 25/12 18:20')).toBeVisible();
+
+  await page.getByLabel('Profilo').selectOption({ label: 'Persona B' });
+  await expect(page.getByText('Nessuna dose in questo giorno.')).toBeVisible();
+  await page.getByLabel('Profilo').selectOption({ label: 'Tutti' });
+  await premi(page, 'Annulla');
+  await expect(page.getByText('! non segnata')).toBeVisible();
+  await premi(page, '‹ Prima');
+  await expect(page.getByText('Nessuna dose in questo giorno.')).toBeVisible();
+  expect(await scorta(page)).toContain(' 10 compresse');
+});

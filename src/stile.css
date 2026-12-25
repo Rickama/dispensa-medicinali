@@ -78,7 +78,7 @@ small, .nota { color: var(--tenue); font-size: 0.9rem; }
 .riga button { padding: 0 1rem; }
 .riga input { flex: 1 1 12rem; width: auto; min-width: 0; }
 form.riga { display: flex; }
-.scheda { background: var(--carta); border: 1px solid var(--bordo); border-radius: 1.1rem; padding: 1rem; }
+.scheda { display: grid; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); background: var(--carta); border: 1px solid var(--bordo); border-radius: 1.1rem; padding: 1rem; }
 section .scheda { background: var(--sfondo); }
 .attenzione { color: var(--errore); font-weight: 600; margin: 0; }
 button.testo { border: 0; background: none; color: inherit; padding: 0; text-decoration: underline; text-underline-offset: 3px; }

@@ -92,6 +92,10 @@ export function Altro() {
         </ul>
         <button type="button" onClick={() => vai('profilo/nuovo')}>Nuovo profilo</button>
       </section>
+      <section>
+        <h2>Storico</h2>
+        <a href="#/storico">Vedi le dosi dei giorni passati</a>
+      </section>
       <Backup />
       <section>
         <h2>Notifiche</h2>

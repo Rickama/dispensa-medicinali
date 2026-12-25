@@ -1,10 +1,11 @@
+import { useState } from 'preact/hooks';
 import { annulla, correggiOra, rimanda, Rifiuto, segna } from '../dati/archivio';
 import { avvisi, type Avviso, inCorso, serveBackup } from '../dominio/avvisi';
 import { dosiDiOggi, orarioRinviato, type VoceOggi } from '../dominio/oggi';
 import { conUnita } from '../dominio/quantita';
 import { dataDi, ORA } from '../dominio/tempo';
 import type { Profilo, Terapia } from '../dominio/tipi';
-import { dataBreve, OrarioModificabile, perNome, quando, useApp } from './comuni';
+import { dataBreve, formatoGiorno, ModuloOrario, OrarioModificabile, perNome, quando, useApp } from './comuni';
 
 const TESTI: Record<Avviso['tipo'], (a: Avviso) => string> = {
   scaduta: (a) => `✕ ${a.medicinale.nome}: confezione scaduta il ${dataBreve(a.data!)}`,
@@ -14,13 +15,11 @@ const TESTI: Record<Avviso['tipo'], (a: Avviso) => string> = {
   soglia: (a) => `! ${a.medicinale.nome}: scorta sotto la soglia scelta`,
 };
 
-const formatoGiorno = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long' });
-
 function useSegna() {
   const { avvisa, esegui, dati } = useApp();
-  return (terapia: Terapia, prevista: VoceOggi['prevista'], stato: 'presa' | 'saltata') =>
+  return (terapia: Terapia, prevista: VoceOggi['prevista'], stato: 'presa' | 'saltata', effettivo?: number) =>
     esegui(async () => {
-      const dose = await segna(terapia.id, prevista, stato, Date.now());
+      const dose = await segna(terapia.id, prevista, stato, Date.now(), effettivo);
       if (dose && dose.mancante > 0) {
         const m = dati.medicinali.find((x) => x.id === terapia.medicinale);
         avvisa(`Dose registrata, ma la scorta valida non copre ${conUnita(dose.mancante, m?.unita ?? '')}.`, true);
@@ -28,7 +27,9 @@ function useSegna() {
     });
 }
 
-function Riga({ voce, profilo }: { voce: VoceOggi; profilo?: Profilo }) {
+/** Con `giorno` è una riga dello storico: "Presa" chiede l'ora, perché quella attuale sarebbe sbagliata. */
+export function Riga({ voce, profilo, giorno }: { voce: VoceOggi; profilo?: Profilo; giorno?: string }) {
+  const [chiedeOra, setChiedeOra] = useState(false);
   const { dati, adesso, esegui } = useApp();
   const segnaDose = useSegna();
   const { terapia, prevista, registrata, stato, orario } = voce;
@@ -38,12 +39,13 @@ function Riga({ voce, profilo }: { voce: VoceOggi; profilo?: Profilo }) {
   const passata = stato === 'aperta' && orario < adesso;
   const prova = (nuovo: 'presa' | 'saltata') => {
     if (orario - adesso > ORA && !confirm(`Questa dose è prevista alle ${quando(orario, oggi)}. Segnarla adesso come ${nuovo}?`)) return;
+    if (giorno && nuovo === 'presa') return setChiedeOra(true);
     void segnaDose(terapia, prevista, nuovo);
   };
   return (
     <li class={`dose ${stato}`}>
       <div>
-        <strong>{quando(prevista.previsto, oggi)}</strong> {profilo && `${profilo.nome}: `}{m.nome} · {conUnita(registrata?.quantita ?? terapia.dose, m.unita)}
+        <strong>{quando(prevista.previsto, giorno ?? oggi)}</strong> {profilo && `${profilo.nome}: `}{m.nome} · {conUnita(registrata?.quantita ?? terapia.dose, m.unita)}{terapia.frequenza.tipo === 'bisogno' && ' · al bisogno'}
       </div>
       {stato === 'presa' && (
         <div class="riga">
@@ -69,11 +71,16 @@ function Riga({ voce, profilo }: { voce: VoceOggi; profilo?: Profilo }) {
             </div>
           )}
           {passata && <span class="attenzione">! non segnata</span>}
-          <div class="riga">
+          {chiedeOra ? (
+            <div>
+              <span>A che ora l'hai presa?</span>
+              <ModuloOrario ms={Math.min(orario, adesso)} salva={(ms) => segnaDose(terapia, prevista, 'presa', ms)} chiudi={() => setChiedeOra(false)} />
+            </div>
+          ) : <div class="riga">
             <button type="button" onClick={() => prova('presa')}>Presa</button>
             <button type="button" class="secondario" onClick={() => prova('saltata')}>Salta</button>
-            <button type="button" class="secondario" onClick={() => esegui(() => rimanda(terapia.id, prevista, orarioRinviato(orario, Date.now())))}>+30 min</button>
-          </div>
+            {!giorno && <button type="button" class="secondario" onClick={() => esegui(() => rimanda(terapia.id, prevista, orarioRinviato(orario, Date.now())))}>+30 min</button>}
+          </div>}
         </>
       )}
     </li>
@@ -127,7 +134,7 @@ export function Oggi() {
     <>
       <header>
         <h1>Oggi</h1>
-        <p>{formatoGiorno.format(adesso)}</p>
+        <p>{formatoGiorno(dataDi(adesso))}</p>
       </header>
       <p class="nota">L'app non avvisa ancora quando è ora di una dose: i promemoria arriveranno più avanti.</p>
       {quantiAvvisi > 0 && (
@@ -168,6 +175,7 @@ export function Oggi() {
         );
       })}
       {dati.terapie.length > 0 && voci.length === 0 && <p>Nessuna dose prevista per oggi.</p>}
+      {dati.terapie.length > 0 && <p><a href="#/storico">Vedi i giorni passati</a></p>}
     </>
   );
 }

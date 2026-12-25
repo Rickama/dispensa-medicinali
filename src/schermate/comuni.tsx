@@ -93,26 +93,33 @@ export function Pagina({ titolo, indietro, children }: { titolo: string; indietr
   );
 }
 
-/** Un orario che si tocca per correggerlo. Data e ora sono sempre italiane, anche se il telefono è altrove. */
-export function OrarioModificabile({ ms, etichetta, salva }: { ms: number; etichetta: string; salva: (ms: number) => Promise<boolean> }) {
-  const { adesso } = useApp();
-  const [bozza, setBozza] = useState<string | null>(null);
-  if (bozza === null) {
-    return (
-      <button type="button" class="testo" aria-label={`${etichetta} ${quando(ms, dataDi(adesso))}, cambia orario`} onClick={() => setBozza(`${dataDi(ms)}T${oraDi(ms)}`)}>
-        {etichetta} {quando(ms, dataDi(adesso))}
-      </button>
-    );
-  }
+const giornoEsteso = new Intl.DateTimeFormat('it-IT', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+export const formatoGiorno = (data: string) => giornoEsteso.format(new Date(`${data}T00:00Z`));
+
+/** Data e ora sono sempre italiane, anche se il telefono è altrove. */
+export function ModuloOrario({ ms, salva, chiudi }: { ms: number; salva: (ms: number) => Promise<boolean>; chiudi: () => void }) {
+  const [bozza, setBozza] = useState(`${dataDi(ms)}T${oraDi(ms)}`);
   return (
     <form class="riga" onSubmit={async (e) => {
       e.preventDefault();
       const [data, ora] = bozza.split('T');
-      if (await salva(istante(data!, ora!))) setBozza(null);
+      if (await salva(istante(data!, ora!))) chiudi();
     }}>
       <input type="datetime-local" aria-label="Nuovo orario" required value={bozza} onInput={(e) => setBozza(e.currentTarget.value)} />
       <button type="submit">Salva</button>
-      <button type="button" class="secondario" onClick={() => setBozza(null)}>Chiudi</button>
+      <button type="button" class="secondario" onClick={chiudi}>Chiudi</button>
     </form>
+  );
+}
+
+/** Un orario che si tocca per correggerlo. */
+export function OrarioModificabile({ ms, etichetta, salva }: { ms: number; etichetta: string; salva: (ms: number) => Promise<boolean> }) {
+  const { adesso } = useApp();
+  const [aperto, setAperto] = useState(false);
+  if (aperto) return <ModuloOrario ms={ms} salva={salva} chiudi={() => setAperto(false)} />;
+  return (
+    <button type="button" class="testo" aria-label={`${etichetta} ${quando(ms, dataDi(adesso))}, cambia orario`} onClick={() => setAperto(true)}>
+      {etichetta} {quando(ms, dataDi(adesso))}
+    </button>
   );
 }

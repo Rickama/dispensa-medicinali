@@ -23,6 +23,7 @@ const TUTTI = [...ARCHIVI, 'impostazioni'] as const;
 
 /** Errore da mostrare così com'è all'utente. */
 export class Rifiuto extends Error {}
+const FUTURO = "L'ora non può essere nel futuro.";
 
 let aperto: Promise<IDBPDatabase<Schema>> | undefined;
 function apri(): Promise<IDBPDatabase<Schema>> {
@@ -107,14 +108,15 @@ const nuovaDose = (t: Terapia, p: Prevista): Dose => ({
 });
 
 /** Segna una dose e scala la scorta. Restituisce null se era già segnata. */
-export function segna(terapia: string, prevista: Prevista, stato: 'presa' | 'saltata', adesso: number): Promise<Dose | null> {
+export function segna(terapia: string, prevista: Prevista, stato: 'presa' | 'saltata', adesso: number, effettivo = adesso): Promise<Dose | null> {
   return atomica(async (tx) => {
+    if (effettivo > adesso) throw new Rifiuto(FUTURO);
     const trovata = await ancoraAperta(tx, terapia, prevista);
     if (!trovata) return null;
     const { t } = trovata;
     const dose: Dose = {
       ...nuovaDose(t, trovata.prevista), rimandata: trovata.registrata?.rimandata ?? null, stato, segnata: adesso,
-      effettivo: stato === 'presa' ? alMinuto(adesso) : null,
+      effettivo: stato === 'presa' ? alMinuto(effettivo) : null,
     };
     const medicinale = await tx.objectStore('medicinali').get(t.medicinale);
     if (stato === 'presa' && medicinale?.contaScorta) {
@@ -168,7 +170,7 @@ export function annulla(id: string): Promise<void> {
 
 export function correggiOra(id: string, effettivo: number, adesso: number): Promise<void> {
   return atomica(async (tx) => {
-    if (effettivo > adesso) throw new Rifiuto("L'ora non può essere nel futuro.");
+    if (effettivo > adesso) throw new Rifiuto(FUTURO);
     const dose = await tx.objectStore('dosi').get(id);
     if (dose?.stato !== 'presa') return;
     const t = await tx.objectStore('terapie').get(dose.terapia);
