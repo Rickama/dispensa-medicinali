@@ -13,6 +13,15 @@ type AOrari = Extract<Frequenza, { orari: string[] }>;
 
 const valida = (t: Terapia, ms: number) => ms >= t.da && (t.a === null || ms < t.a);
 
+/** Chiude una versione. Se non era ancora iniziata resta vuota, con inizio e fine uguali. */
+export const chiudi = (t: Terapia, quando: number): Terapia => ({ ...t, a: Math.max(t.da, Math.min(t.a ?? Infinity, quando)) });
+
+/** Le versioni da elencare: senza quelle vuote e quelle già sostituite da una successiva. */
+export function versioniAttuali(terapie: Terapia[], adesso: number): Terapia[] {
+  const vere = terapie.filter((t) => t.a === null || t.a > t.da);
+  return vere.filter((t) => t.a === null || t.a > adesso || !vere.some((x) => x.serie === t.serie && x.da > t.da));
+}
+
 function cade(f: AOrari, data: string): boolean {
   switch (f.tipo) {
     case 'giornaliera':

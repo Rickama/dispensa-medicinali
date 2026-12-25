@@ -239,7 +239,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (25 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 in progettazione: nessun codice ancora scritto.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2: consegna 1 costruita sul branch di lavoro, non ancora pubblicata né provata sul telefono. Progetto approvato: `docs/superpowers/specs/2026-12-25-fase-2-base-design.md`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal commit `a96f230` di `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -339,7 +339,7 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 1. Fatto: prove della sezione 18 superate ed esiti registrati.
 2. Fatto: fase 1 chiusa.
 3. Fatto: profili senza limite, Android con dati separati.
-4. Far approvare all'utente il progetto della fase 2, prima di scrivere codice.
+4. Fatto: progetto della fase 2 approvato e consegna 1 costruita (profili, medicinali, terapie, Oggi, scorte, backup). Va pubblicata con l'ok dell'utente e provata sul telefono; poi consegna 2 (ricerca e filtri dell'inventario, storico).
 5. Fase 2, in quest'ordine: regole su orari, frequenze, scorte e scadenze con i loro test; database locale con migrazioni; schermate; backup.
 
 ### Riprendere il lavoro da una sessione nuova

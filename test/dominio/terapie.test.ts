@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dataDi, istante, oraDi } from '../../src/dominio/tempo';
-import { doseAperta, dosiPreviste, prossimeDosi } from '../../src/dominio/terapie';
+import { chiudi, doseAperta, dosiPreviste, prossimeDosi, versioniAttuali } from '../../src/dominio/terapie';
 import type { Terapia } from '../../src/dominio/tipi';
 import { dose, terapia } from './esempi';
 
@@ -99,5 +99,21 @@ describe('anteprima', () => {
   it('per l’orario effettivo suppone dosi puntuali', () => {
     const prima = istante('2026-12-25', '08:00');
     expect(prossimeDosi(terapia({ tipo: 'ore', ore: 8, prima, conta: 'effettivo' }), prima - ORA, 3)).toEqual([prima, prima + 8 * ORA, prima + 16 * ORA]);
+  });
+});
+
+describe('versioni', () => {
+  const alle = (data: string) => istante(data, '00:00');
+  const f = { tipo: 'bisogno' } as const;
+  it('chiude senza allungare e senza andare prima dell’inizio', () => {
+    expect(chiudi(terapia(f, { da: 10, a: null }), 20).a).toBe(20);
+    expect(chiudi(terapia(f, { da: 10, a: 15 }), 20).a).toBe(15);
+    expect(chiudi(terapia(f, { da: 30, a: null }), 20).a).toBe(30);
+  });
+  it('elenca quella in corso e quella futura, non le sostituite né le vuote', () => {
+    const v = (id: string, da: string, a: string | null) => terapia(f, { id, da: alle(da), a: a === null ? null : alle(a) });
+    const versioni = [v('sostituita', '2026-12-01', '2026-12-10'), v('attuale', '2026-12-10', '2026-12-30'), v('vuota', '2026-12-28', '2026-12-28'), v('futura', '2026-12-30', null)];
+    expect(versioniAttuali(versioni, alle('2026-12-25')).map((t) => t.id)).toEqual(['attuale', 'futura']);
+    expect(versioniAttuali([v('a', '2026-12-01', '2026-12-10'), v('b', '2026-12-10', '2026-12-20')], alle('2026-12-25')).map((t) => t.id)).toEqual(['b']);
   });
 });

@@ -60,3 +60,41 @@ button:disabled { opacity: 0.5; }
 #registro li, #diario li { padding: 0.7rem 0; border-top: 1px solid var(--bordo); }
 #registro strong, #registro span { display: block; }
 #registro span { color: var(--tenue); font-size: 0.93rem; }
+
+/* App */
+#app main { padding-bottom: calc(env(safe-area-inset-bottom) + 6rem); }
+#avviso { position: sticky; top: calc(env(safe-area-inset-top) + 0.5rem); z-index: 1; border: 1px solid var(--bordo); }
+main ul:not(#registro, #diario) { list-style: none; margin: 0; padding: 0; }
+main ul:not(#registro, #diario) > li { padding: 0.7rem 0; overflow-wrap: anywhere; }
+main ul:not(#registro, #diario) > li + li { border-top: 1px solid var(--bordo); }
+h3 { margin: 0.4rem 0 0; font-size: 1rem; }
+a { color: var(--primario); display: inline-block; min-height: 2.6rem; padding: 0.5rem 0; }
+small, .nota { color: var(--tenue); font-size: 0.9rem; }
+.nota { margin: 0; }
+.dose, .campo, fieldset { display: grid; gap: 0.5rem; }
+.dose.presa, .dose.saltata { color: var(--tenue); }
+.campo { gap: 0.3rem; }
+.riga { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.4rem; }
+.riga button { padding: 0 1rem; }
+.riga input { flex: 1 1 12rem; width: auto; min-width: 0; }
+form.riga { display: flex; }
+.scheda { background: var(--carta); border: 1px solid var(--bordo); border-radius: 1.1rem; padding: 1rem; }
+section .scheda { background: var(--sfondo); }
+.attenzione { color: var(--errore); font-weight: 600; margin: 0; }
+button.testo { border: 0; background: none; color: inherit; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+fieldset { border: 1px solid var(--bordo); border-radius: 0.7rem; margin: 0; padding: 0.7rem; min-width: 0; }
+.spunta { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; color: inherit; }
+.spunta input { width: 1.4rem; min-height: 1.4rem; }
+select { width: 100%; min-height: 2.9rem; padding: 0.6rem 0.8rem; border: 1px solid #8f7b69; border-radius: 0.7rem; background: #fff; color: inherit; font: inherit; }
+select:disabled { opacity: 0.7; }
+input:is([type='date'], [type='time'], [type='month']) { appearance: none; min-width: 0; max-width: 100%; }
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  background: var(--carta);
+  border-top: 1px solid var(--bordo);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav a { flex: 1; text-align: center; padding: 0.9rem 0; color: var(--tenue); text-decoration: none; font-size: 0.95rem; }
+nav a[aria-current] { color: var(--primario); font-weight: 700; box-shadow: inset 0 3px var(--primario); }

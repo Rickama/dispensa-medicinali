@@ -8,6 +8,13 @@ export function leggiQuantita(testo: string, zeroAmmesso = false): number | null
   return millesimi > MASSIMO || (millesimi === 0 && !zeroAmmesso) ? null : millesimi;
 }
 
+const SINGOLARI: Record<string, string> = {
+  compresse: 'compressa', capsule: 'capsula', bustine: 'bustina', fiale: 'fiala', gocce: 'goccia', applicazioni: 'applicazione',
+};
+/** Per esempio "1 compressa" o "0,5 compresse". */
+export const conUnita = (millesimi: number, unita: string): string =>
+  `${scriviQuantita(millesimi)} ${(millesimi === 1000 && SINGOLARI[unita]) || unita}`;
+
 export function scriviQuantita(millesimi: number): string {
   const decimali = String(millesimi % 1000).padStart(3, '0').replace(/0+$/, '');
   return `${Math.trunc(millesimi / 1000)}${decimali && `,${decimali}`}`;

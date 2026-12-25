@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff6e9" />
+    <title>Armadietto: prova delle notifiche</title>
+    <link rel="icon" href="/icona-192.png" />
+    <link rel="apple-touch-icon" href="/icona-180.png" />
+    <link rel="stylesheet" href="/src/stile.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Armadietto</h1>
+        <p>Prova delle notifiche</p>
+        <p><a href="/">Torna all’app</a></p>
+      </header>
+
+      <p id="avviso" role="status" aria-live="polite" hidden></p>
+
+      <section id="installa" hidden>
+        <h2>Aggiungi alla schermata Home</h2>
+        <p>Su iPhone le notifiche arrivano solo all'app aperta dalla schermata Home.</p>
+        <ol>
+          <li>In Safari tocca Condividi.</li>
+          <li>Scegli "Aggiungi alla schermata Home".</li>
+          <li>Apri Armadietto dalla nuova icona.</li>
+        </ol>
+      </section>
+
+      <section id="accesso" hidden>
+        <h2>Codice di accesso</h2>
+        <form id="modulo-codice">
+          <label for="codice">Lo stesso codice salvato in Cloudflare</label>
+          <input id="codice" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+          <button type="submit">Entra</button>
+        </form>
+      </section>
+
+      <section id="prove" hidden>
+        <h2>Notifiche</h2>
+        <p id="stato-notifiche"></p>
+        <button id="attiva" type="button">Attiva le notifiche</button>
+
+        <h2>Programma una prova</h2>
+        <button id="tra-due" type="button">Tra 2 minuti</button>
+        <form id="modulo-orario">
+          <label for="orario">Oppure a un orario scelto</label>
+          <input id="orario" type="datetime-local" required />
+          <button type="submit" class="secondario">Programma</button>
+        </form>
+      </section>
+
+      <section id="sezione-registro" hidden>
+        <h2>Registro</h2>
+        <button id="aggiorna" type="button" class="secondario">Aggiorna</button>
+        <ul id="registro"></ul>
+        <div id="sezione-diario" hidden>
+          <h2>Diagnosi</h2>
+          <ul id="diario"></ul>
+        </div>
+      </section>
+
+      <details id="chiavi">
+        <summary>Preparazione: genera le chiavi</summary>
+        <p>Da usare una volta sola. I valori si creano su questo telefono e non vengono salvati né inviati: copiali nei secret di Cloudflare.</p>
+        <button id="genera" type="button" class="secondario">Genera</button>
+        <div id="valori" hidden>
+          <label for="valore-codice">CODICE_ACCESSO (conservalo: serve anche nell'app)</label>
+          <textarea id="valore-codice" rows="2" readonly></textarea>
+          <button type="button" class="secondario" data-copia="valore-codice">Copia CODICE_ACCESSO</button>
+          <label for="valore-chiave">CHIAVE_PUSH</label>
+          <textarea id="valore-chiave" rows="4" readonly></textarea>
+          <button type="button" class="secondario" data-copia="valore-chiave">Copia CHIAVE_PUSH</button>
+        </div>
+      </details>
+    </main>
+    <script type="module" src="/src/prova.ts"></script>
+  </body>
+</html>

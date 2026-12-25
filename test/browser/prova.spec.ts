@@ -25,7 +25,7 @@ async function simulaIscrizione(contesto: BrowserContext): Promise<void> {
 }
 
 async function entra(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/prova');
   await page.getByLabel('Lo stesso codice salvato in Cloudflare').fill(CODICE);
   await page.getByRole('button', { name: 'Entra' }).click();
   await expect(page.getByRole('heading', { name: 'Notifiche', exact: true })).toBeVisible();
@@ -39,7 +39,7 @@ test('senza codice giusto non si entra', async ({ page, request }) => {
   ] as const) {
     expect((await request.fetch(percorso, { method: metodo })).status()).toBe(401);
   }
-  await page.goto('/');
+  await page.goto('/prova');
   await page.getByLabel('Lo stesso codice salvato in Cloudflare').fill('codice-sbagliato-123');
   await page.getByRole('button', { name: 'Entra' }).click();
   await expect(page.getByText('Il codice di accesso non è corretto.')).toBeVisible();
@@ -99,7 +99,7 @@ test('si apre senza rete e lo dice', async ({ page, context }) => {
 
 test('genera chiavi valide senza inviarle', async ({ page }) => {
   const inviati: string[] = [];
-  await page.goto('/');
+  await page.goto('/prova');
   await page.waitForLoadState('networkidle');
   page.on('request', (r) => inviati.push(r.url()));
   await page.getByText('Preparazione: genera le chiavi').click();

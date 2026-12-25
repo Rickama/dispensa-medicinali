@@ -11,10 +11,12 @@ if (!existsSync(SEGRETI)) {
 
 export default defineConfig({
   testDir: 'test/browser',
-  timeout: 30_000,
-  workers: 1,
+  timeout: 20_000,
+  // Le prove dell'app usano solo dati nel browser, separati per ogni prova: possono procedere insieme.
+  workers: 4,
   use: {
     baseURL: 'http://localhost:8799',
+    actionTimeout: 5_000,
     locale: 'it-IT',
     timezoneId: 'Europe/Rome',
     viewport: { width: 393, height: 852 },

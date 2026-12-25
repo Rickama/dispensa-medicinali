@@ -8,9 +8,12 @@ const PREFISSO = 'armadietto-';
 const file = self.__WB_MANIFEST;
 const CACHE = PREFISSO + impronta(file.map((f) => f.url + (f.revision ?? '')).join('|'));
 
-/** La pagina si salva come "/": Cloudflare reindirizza /index.html, e una risposta reindirizzata non apre l'app offline. */
+/** Le pagine si salvano senza ".html": Cloudflare reindirizza, e una risposta reindirizzata non apre l'app offline. */
 const PAGINA = new URL('/', self.location.origin).href;
-const indirizzi = new Set(file.map((f) => (f.url === 'index.html' ? PAGINA : new URL(f.url, self.location.origin).href)));
+const PROVA = new URL('/prova', self.location.origin).href;
+const indirizzi = new Set(
+  file.map((f) => (f.url === 'index.html' ? PAGINA : f.url === 'prova.html' ? PROVA : new URL(f.url, self.location.origin).href)),
+);
 
 /** Cambia nome alla cache quando cambia un file qualsiasi. */
 function impronta(testo: string): string {
@@ -48,7 +51,7 @@ self.addEventListener('fetch', (evento) => {
       const cache = await caches.open(CACHE);
       const salvata =
         evento.request.mode === 'navigate'
-          ? await cache.match(PAGINA)
+          ? await cache.match(url.pathname === '/prova' ? PROVA : PAGINA)
           : await cache.match(evento.request);
       return salvata ?? fetch(evento.request);
     })(),

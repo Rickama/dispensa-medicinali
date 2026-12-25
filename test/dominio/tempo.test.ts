@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leggiQuantita, scriviQuantita } from '../../src/dominio/quantita';
+import { conUnita, leggiQuantita, scriviQuantita } from '../../src/dominio/quantita';
 import { dataDi, fineMese, giorniTra, giornoSettimana, istante, oraDi, piuGiorni } from '../../src/dominio/tempo';
 
 const utc = (testo: string) => Date.parse(testo);
@@ -39,6 +39,9 @@ describe('quantità', () => {
   });
   it.each(['', '0', '-1', '1,2345', 'abc', '1,', '1 2', '1e3', '1.000,5', '9999999'])('rifiuta "%s"', (testo) => {
     expect(leggiQuantita(testo)).toBeNull();
+  });
+  it('usa il singolare solo per uno', () => {
+    expect([conUnita(1000, 'compresse'), conUnita(500, 'compresse'), conUnita(1000, 'ml')]).toEqual(['1 compressa', '0,5 compresse', '1 ml']);
   });
   it('accetta lo zero solo dove richiesto', () => expect(leggiQuantita('0', true)).toBe(0));
   it.each([[500, '0,5'], [2000, '2'], [1250, '1,25'], [1, '0,001'], [0, '0']])('scrive %i', (n, atteso) => {
