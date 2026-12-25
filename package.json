@@ -20,5 +20,10 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "idb": "^8.0.4",
+    "preact": "^11.3.0",
+    "temporal-polyfill": "^1.0.9"
   }
 }
