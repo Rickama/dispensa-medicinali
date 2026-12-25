@@ -1,6 +1,6 @@
 # Armadietto
 
-Web app (PWA) in italiano, a uso familiare, per iPhone: ricorda le terapie di persone e animali e tiene l'inventario dei medicinali con le scadenze.
+Web app (PWA) in italiano, a uso familiare, per iPhone e Android: ricorda le terapie di persone e animali e tiene l'inventario dei medicinali con le scadenze.
 
 I dettagli sono in `SPEC.md`: leggi la sezione che ti serve prima di lavorare su una funzione.
 

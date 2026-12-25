@@ -1,6 +1,6 @@
 # Armadietto: specifica
 
-Web app in italiano, a uso solo familiare, che ricorda le terapie di persone e animali e tiene l'inventario dei medicinali di casa con le scadenze. Si usa da iPhone 14 Pro, aggiunta alla schermata Home. La gestisce una sola persona, da un solo telefono, per tutti i profili.
+Web app in italiano, a uso solo familiare, che ricorda le terapie di persone e animali e tiene l'inventario dei medicinali di casa con le scadenze. Si usa da iPhone 14 Pro e da un telefono Android, aggiunta alla schermata Home. Ogni telefono ha i propri dati, separati dagli altri.
 
 **Priorità in caso di conflitto:**
 1. correttezza di orari, dosi e scadenze
@@ -36,8 +36,10 @@ Le voci segnate *(ipotesi)* non sono ancora confermate.
 | Mesi corti | Una terapia mensile al 29, 30 o 31 passa all'ultimo giorno del mese, se quel giorno manca |
 | Cambio dell'ora | Vedi sezione 4 |
 | Continuità | Coda di 30 giorni sul server, avviso quando ne restano 7 |
+| Profili | Si aggiungono, modificano ed eliminano nell'app, senza un numero fissato |
+| Android | Supportato, con dati separati da quelli dell'iPhone: nessuna sincronizzazione |
 
-Ipotesi di lavoro: iOS 27.2.1, fino a 5 profili *(ipotesi)*.
+Ipotesi di lavoro: iOS 27.2.1.
 
 ## 3. Funzioni della versione 1
 
@@ -329,14 +331,14 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 - **Testi di diagnosi provvisori.** La sezione Diagnosi e il testo "(Testo locale: …)" servono solo alla fase 1 e vanno tolti prima dell'uso reale.
 - **Colonna inutilizzata.** La tabella `promemoria` online ha una colonna `formato` rimasta dal confronto. È innocua: si può togliere nella fase 3.
 - **Dipendenze di build.** `npm audit` ha segnalato 4 avvisi di gravità media in strumenti collegati a `vite-plugin-pwa`, non inclusi nell'app. La correzione proposta richiede una versione precedente: ricontrollare a ogni fase.
-- **Dati non confermati.** Il numero di profili, 5, è ancora un'ipotesi.
-- **Android.** L'utente ha chiesto se è fattibile. Lo è, aggiungendo il servizio push di Google e adattando i testi. Usare Android e iPhone con gli **stessi dati** richiede invece la sincronizzazione, oggi esclusa. Va chiarito **prima della fase 2**, perché cambia il database.
+- **Android: server da adattare.** Oggi conserva una sola iscrizione e invia solo a indirizzi Apple. Servono più telefoni, ognuno con i propri promemoria, e il servizio push di Google. Proposta: farlo nella fase 3, ripetendo su Android le prove delle notifiche.
+- **Dosi doppie tra telefoni.** Con dati separati, una dose segnata su un telefono non risulta sull'altro: la stessa terapia va gestita da un solo telefono.
 
 ## 20. Prossimi passi
 
 1. Fatto: prove della sezione 18 superate ed esiti registrati.
 2. Ottenere l'ok dell'utente a chiudere la fase 1, poi aggiornare la fase in `CLAUDE.md`.
-3. Chiarire con l'utente numero di profili e Android.
+3. Fatto: profili senza limite, Android con dati separati.
 4. Chiedere l'ok a iniziare la fase 2.
 5. Fase 2, in quest'ordine: regole su orari, frequenze, scorte e scadenze con i loro test; database locale con migrazioni; schermate; backup.
 
