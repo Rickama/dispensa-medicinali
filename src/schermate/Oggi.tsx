@@ -122,6 +122,18 @@ function AlBisogno({ terapia }: { terapia: Terapia }) {
   );
 }
 
+function Promemoria() {
+  const { promemoria } = useApp();
+  if (!promemoria) return <p class="nota">Controllo i promemoria…</p>;
+  if (promemoria.tipo === 'attivi') return <p class="nota">Promemoria attivi fino al {dataBreve(dataDi(promemoria.fino)).slice(0, 5)}</p>;
+  return (
+    <p class="nota">
+      <span class="attenzione">! Promemoria {promemoria.tipo === 'spenti' ? 'non attivi su questo telefono' : 'non aggiornati'}.</span>{' '}
+      {promemoria.motivo} <a href="#/notifiche">Vai a Notifiche</a>
+    </p>
+  );
+}
+
 export function Oggi() {
   const { dati, adesso } = useApp();
   const voci = dosiDiOggi(dati.terapie, dati.dosi, adesso);
@@ -136,7 +148,7 @@ export function Oggi() {
         <h1>Oggi</h1>
         <p>{formatoGiorno(dataDi(adesso))}</p>
       </header>
-      <p class="nota">L'app non avvisa ancora quando è ora di una dose: i promemoria arriveranno più avanti.</p>
+      <Promemoria />
       {quantiAvvisi > 0 && (
         <details>
           <summary>! Avvisi ({quantiAvvisi})</summary>

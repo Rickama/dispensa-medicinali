@@ -3,7 +3,7 @@
 export interface VoceServer {
   id: string;
   previsto: number;
-  stato: 'in_coda' | 'in_invio' | 'inviato' | 'errore';
+  stato: 'in_invio' | 'inviato' | 'errore';
   tentativi: number;
   inviatoAlle: number | null;
   http: number | null;
@@ -13,7 +13,13 @@ export interface VoceServer {
 export interface StatoServer {
   chiavePubblica: string;
   iscritto: boolean;
+  inCoda: string[];
   registro: VoceServer[];
+}
+
+export interface Accesso {
+  codice: string;
+  telefono: string;
 }
 
 export class ErroreServer extends Error {
@@ -25,12 +31,12 @@ export class ErroreServer extends Error {
   }
 }
 
-async function chiama<T>(codiceAccesso: string, metodo: string, percorso: string, corpo?: unknown): Promise<T> {
+async function chiama<T>({ codice, telefono }: Accesso, metodo: string, percorso: string, corpo?: unknown): Promise<T> {
   let risposta: Response;
   try {
     risposta = await fetch(percorso, {
       method: metodo,
-      headers: { Authorization: `Bearer ${codiceAccesso}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${codice}`, 'X-Telefono': telefono, 'Content-Type': 'application/json' },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
       signal: AbortSignal.timeout(15_000),
     });
@@ -42,19 +48,18 @@ async function chiama<T>(codiceAccesso: string, metodo: string, percorso: string
   return dati as T;
 }
 
-export const leggiStato = (codice: string) => chiama<StatoServer>(codice, 'GET', '/api/stato');
-export const inviaIscrizione = (codice: string, iscrizione: PushSubscriptionJSON) =>
-  chiama(codice, 'PUT', '/api/iscrizione', { endpoint: iscrizione.endpoint, keys: iscrizione.keys });
-export const programma = (codice: string, id: string, previsto: number) =>
-  chiama(codice, 'POST', '/api/promemoria', { id, previsto });
+export const leggiStato = (chi: Accesso) => chiama<StatoServer>(chi, 'GET', '/api/stato');
+export const inviaIscrizione = (chi: Accesso, iscrizione: PushSubscriptionJSON) =>
+  chiama(chi, 'PUT', '/api/telefono', { endpoint: iscrizione.endpoint, keys: iscrizione.keys });
+export const modificaCoda = (chi: Accesso, aggiungi: [string, number][], togli: string[]) =>
+  chiama(chi, 'POST', '/api/coda', { aggiungi, togli });
 
 const MESSAGGI: Record<string, string> = {
   rete: 'Server non raggiungibile. Controlla la connessione e riprova.',
   'codice-errato': 'Il codice di accesso non è corretto.',
-  'orario-passato': "L'orario è già passato: scegline uno futuro.",
-  'orario-troppo-lontano': 'Puoi programmare al massimo 30 giorni avanti.',
-  'nessuna-iscrizione': 'Il server non ha più la tua iscrizione: tocca di nuovo "Attiva le notifiche".',
-  'iscrizione-non-valida': "Il server ha rifiutato l'iscrizione: le notifiche si provano solo da iPhone.",
+  'nessuna-iscrizione': 'Il server non ha più la tua iscrizione: riattiva le notifiche.',
+  'iscrizione-non-valida': 'Le notifiche funzionano solo su iPhone, dalla schermata Home, e su Android con Chrome.',
+  'coda-non-valida': "Il server non ha accettato gli orari: controlla che data e ora del telefono siano giuste.",
 };
 
 export function descrivi(errore: unknown): string {

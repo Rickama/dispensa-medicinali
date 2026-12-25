@@ -1,15 +1,17 @@
 import { render } from 'preact';
 import { useCallback, useLayoutEffect, useState } from 'preact/hooks';
 import { leggiTutto, Rifiuto } from './dati/archivio';
+import { sincronizza, type StatoPromemoria } from './dati/sincronia';
 import { Altro, ModuloProfilo } from './schermate/Altro';
 import { App, type Contesto } from './schermate/comuni';
 import { DettaglioMedicinale, Inventario, ModuloMedicinale } from './schermate/Inventario';
+import { Notifiche } from './schermate/Notifiche';
 import { Oggi } from './schermate/Oggi';
 import { Storico } from './schermate/Storico';
 import { ModuloTerapia, Terapie } from './schermate/Terapie';
 
 const SCHEDE = [['oggi', 'Oggi'], ['inventario', 'Inventario'], ['terapie', 'Terapie'], ['altro', 'Altro']] as const;
-const SCHEDA_DI: Record<string, string> = { medicinale: 'inventario', terapia: 'terapie', profilo: 'altro', storico: 'oggi' };
+const SCHEDA_DI: Record<string, string> = { medicinale: 'inventario', terapia: 'terapie', profilo: 'altro', storico: 'oggi', notifiche: 'altro' };
 
 const percorsoAttuale = () => location.hash.replace(/^#\//, '') || 'oggi';
 
@@ -26,6 +28,8 @@ function Schermata({ percorso }: { percorso: string }) {
       return <ModuloTerapia key={id} id={id} />;
     case 'storico':
       return <Storico />;
+    case 'notifiche':
+      return <Notifiche />;
     case 'altro':
       return <Altro />;
     case 'profilo':
@@ -41,10 +45,14 @@ function Armadietto() {
   const [percorso, setPercorso] = useState(percorsoAttuale);
   const [avviso, setAvviso] = useState<{ testo: string; errore: boolean } | null>(null);
 
+  const [promemoria, setPromemoria] = useState<StatoPromemoria | null>(null);
+
   const avvisa = useCallback((testo: string, errore = false) => setAvviso({ testo, errore }), []);
   const ricarica = useCallback(async () => {
     setDati(await leggiTutto());
     setAdesso(Date.now());
+    // In sottofondo: segnare una dose non deve aspettare la rete.
+    void sincronizza().then(setPromemoria, () => setPromemoria({ tipo: 'indietro', motivo: 'Riapri l’app per riprovare.' }));
   }, []);
   const esegui = useCallback(async (lavoro: () => Promise<unknown>) => {
     setAvviso(null);
@@ -73,10 +81,15 @@ function Armadietto() {
     // Il giorno può cambiare anche con l'app aperta.
     const orologio = setInterval(() => setAdesso(Date.now()), 20_000);
     addEventListener('hashchange', cambiaPercorso);
+    addEventListener('online', aggiorna);
+    const dalServiceWorker = (e: MessageEvent) => (e.data === 'oggi' ? void (location.hash = '#/oggi') : aggiorna());
+    navigator.serviceWorker?.addEventListener('message', dalServiceWorker);
     document.addEventListener('visibilitychange', seVisibile);
     return () => {
       clearInterval(orologio);
       removeEventListener('hashchange', cambiaPercorso);
+      removeEventListener('online', aggiorna);
+      navigator.serviceWorker?.removeEventListener('message', dalServiceWorker);
       document.removeEventListener('visibilitychange', seVisibile);
     };
   }, []);
@@ -87,7 +100,7 @@ function Armadietto() {
     <>
       <main>
         <p id="avviso" class={avviso?.errore ? 'errore' : ''} role="status" aria-live="polite" hidden={!avviso}>{avviso?.testo}</p>
-        {dati && <App.Provider value={{ dati, adesso, avvisa, esegui }}><Schermata percorso={percorso} /></App.Provider>}
+        {dati && <App.Provider value={{ dati, adesso, promemoria, avvisa, esegui }}><Schermata percorso={percorso} /></App.Provider>}
       </main>
       <nav aria-label="Sezioni">
         {SCHEDE.map(([id, nome]) => <a key={id} href={`#/${id}`} aria-current={scheda === id ? 'page' : undefined}>{nome}</a>)}

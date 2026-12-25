@@ -10,14 +10,13 @@ export function traMinuti(adesso: number, minuti: number): number {
   return Math.ceil((adesso + minuti * MINUTO) / MINUTO) * MINUTO;
 }
 
-export type EsitoOrario = 'valido' | 'non-valido' | 'passato' | 'troppo-lontano';
-
-export function controllaOrario(previsto: unknown, adesso: number): EsitoOrario {
-  if (typeof previsto !== 'number' || !Number.isSafeInteger(previsto) || previsto % MINUTO !== 0) return 'non-valido';
-  if (previsto <= adesso) return 'passato';
-  if (previsto > adesso + GIORNI_IN_CODA * GIORNO) return 'troppo-lontano';
-  return 'valido';
-}
+/** Il server accetta minuti interi, con un margine per orologi e invii non perfettamente allineati. */
+export const orarioAccettabile = (previsto: unknown, adesso: number): previsto is number =>
+  typeof previsto === 'number' &&
+  Number.isSafeInteger(previsto) &&
+  previsto % MINUTO === 0 &&
+  previsto > adesso - 60 * MINUTO &&
+  previsto <= adesso + (GIORNI_IN_CODA + 1) * GIORNO;
 
 const formato = new Intl.DateTimeFormat('it-IT', {
   timeZone: 'Europe/Rome',

@@ -1,11 +1,14 @@
 import { type ComponentChildren, createContext } from 'preact';
 import { useContext, useId, useState } from 'preact/hooks';
+import type { StatoPromemoria } from '../dati/sincronia';
 import type { Dati, Frequenza } from '../dominio/tipi';
 import { dataDi, istante, oraDi } from '../dominio/tempo';
 
 export interface Contesto {
   dati: Dati & { ultimoBackup: number | null };
   adesso: number;
+  /** Null finché il primo controllo non è finito. */
+  promemoria: StatoPromemoria | null;
   avvisa: (testo: string, errore?: boolean) => void;
   /** Esegue una modifica, ricarica i dati e mostra l'eventuale errore. Restituisce true se è riuscita. */
   esegui: (lavoro: () => Promise<unknown>) => Promise<boolean>;

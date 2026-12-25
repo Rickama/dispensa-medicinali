@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff6e9" />
+    <title>Armadietto: genera le chiavi</title>
+    <link rel="icon" href="/icona-192.png" />
+    <link rel="stylesheet" href="/src/stile.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Genera le chiavi</h1>
+        <p><a href="/#/notifiche">Torna all’app</a></p>
+      </header>
+      <p id="avviso" role="status" aria-live="polite" hidden></p>
+      <section>
+        <p>Serve solo per rifare i secret di Cloudflare. I valori si creano su questo telefono e non vengono salvati né inviati. Se cambi CHIAVE_PUSH, le notifiche vanno riattivate su ogni telefono.</p>
+        <button id="genera" type="button" class="secondario">Genera</button>
+        <div id="valori" hidden>
+          <label for="valore-codice">CODICE_ACCESSO (conservalo: serve anche nell'app)</label>
+          <textarea id="valore-codice" rows="2" readonly></textarea>
+          <button type="button" class="secondario" data-copia="valore-codice">Copia CODICE_ACCESSO</button>
+          <label for="valore-chiave">CHIAVE_PUSH</label>
+          <textarea id="valore-chiave" rows="4" readonly></textarea>
+          <button type="button" class="secondario" data-copia="valore-chiave">Copia CHIAVE_PUSH</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/chiavi-pagina.ts"></script>
+  </body>
+</html>

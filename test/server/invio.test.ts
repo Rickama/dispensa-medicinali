@@ -4,13 +4,16 @@ import { chiavePubblica, cifra } from '../../server/webpush';
 import { base64url, daBase64url } from '../../src/dominio/base64url';
 import { nuovaChiavePush } from './push-finto';
 
-it('accetta solo il servizio push di Apple', () => {
+it('accetta solo i servizi push di Apple e di Google', () => {
   expect(endpointAmmesso('https://web.push.apple.com/abc')).toBe(true);
+  expect(endpointAmmesso('https://fcm.googleapis.com/fcm/send/abc:def')).toBe(true);
   for (const no of [
     'http://web.push.apple.com/abc',
     'https://web.push.apple.com.example/abc',
     'https://falsopush.apple.com.example/',
     'https://xpush.apple.com/abc',
+    'https://a.fcm.googleapis.com/abc',
+    'https://storage.googleapis.com/abc',
     'https://web.push.apple.com:8443/abc',
     'https://a@web.push.apple.com/abc',
     'non un indirizzo',

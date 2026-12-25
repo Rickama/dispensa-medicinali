@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { controllaOrario, dataOra, GIORNO, MINUTO, oraPrecisa, ritardo, traMinuti } from '../../src/dominio/promemoria';
+import { dataOra, GIORNO, MINUTO, oraPrecisa, ritardo, orarioAccettabile, traMinuti } from '../../src/dominio/promemoria';
 
 const ADESSO = Date.UTC(2026, 11, 24, 10, 0, 30);
 
@@ -12,16 +12,13 @@ describe('traMinuti', () => {
   });
 });
 
-describe('controllaOrario', () => {
+describe('orari accettati dal server', () => {
   const base = Date.UTC(2026, 11, 24, 10, 1);
-  it('accetta un minuto intero futuro', () => expect(controllaOrario(base, ADESSO)).toBe('valido'));
-  it('rifiuta orari passati', () => expect(controllaOrario(base - MINUTO, ADESSO)).toBe('passato'));
-  it('rifiuta oltre 30 giorni', () => {
-    expect(controllaOrario(base + 30 * GIORNO - MINUTO, ADESSO)).toBe('valido');
-    expect(controllaOrario(base + 30 * GIORNO, ADESSO)).toBe('troppo-lontano');
+  it('accetta minuti interi fino a 31 giorni, e quelli appena passati durante l’invio', () => {
+    expect([base, base - 2 * MINUTO, base + 30 * GIORNO].map((v) => orarioAccettabile(v, ADESSO))).toEqual([true, true, true]);
   });
-  it.each([NaN, '1', null, undefined, base + 1, Infinity])('rifiuta %s', (v) => {
-    expect(controllaOrario(v, ADESSO)).toBe('non-valido');
+  it.each([NaN, '1', null, undefined, base + 1, Infinity, base - 2 * 60 * MINUTO, base + 32 * GIORNO])('rifiuta %s', (v) => {
+    expect(orarioAccettabile(v, ADESSO)).toBe(false);
   });
 });
 

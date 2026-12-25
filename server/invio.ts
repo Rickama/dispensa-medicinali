@@ -1,4 +1,4 @@
-import { cifra, firmaVapid } from './webpush';
+import { cifra } from './webpush';
 
 export interface Iscrizione {
   endpoint: string;
@@ -17,22 +17,23 @@ export type Esito =
   | { tipo: 'inviato'; http: number }
   | { tipo: 'riprova' | 'errore' | 'iscrizione-scaduta'; http: number | null; motivo: string };
 
-/** Solo il servizio push di Apple: il server non deve poter chiamare indirizzi qualsiasi. */
+/** Solo i servizi push di Apple e di Google: il server non deve poter chiamare indirizzi qualsiasi. */
 export function endpointAmmesso(endpoint: unknown): endpoint is string {
   if (typeof endpoint !== 'string' || endpoint.length > 1000 || !URL.canParse(endpoint)) return false;
   const url = new URL(endpoint);
-  return url.protocol === 'https:' && url.port === '' && url.username === '' && url.hostname.endsWith('.push.apple.com');
+  const servizio = url.hostname.endsWith('.push.apple.com') || url.hostname === 'fcm.googleapis.com';
+  return url.protocol === 'https:' && url.port === '' && url.username === '' && servizio;
 }
 
-/** Se il telefono è spento o senza rete, Apple conserva la notifica per questo tempo. */
-const DURATA_SECONDI = 12 * 60 * 60;
+/** Se il telefono è spento o senza rete, Apple e Google conservano la notifica per questo tempo. */
+export const DURATA_SECONDI = 12 * 60 * 60;
 
 const descrivi = (errore: unknown) => (errore instanceof Error ? errore.message : 'sconosciuto').slice(0, 100);
 
 export async function invia(
   promemoria: DaInviare,
   iscrizione: Iscrizione,
-  chiavePrivata: string,
+  firmaPronta: Promise<string>,
   chiama: typeof fetch = fetch,
 ): Promise<Esito> {
   let corpo: Uint8Array<ArrayBuffer>;
@@ -43,7 +44,7 @@ export async function invia(
     const messaggio = JSON.stringify({ id: promemoria.id, previsto: promemoria.previsto });
     [corpo, firma] = await Promise.all([
       cifra(messaggio, iscrizione),
-      firmaVapid(iscrizione.endpoint, iscrizione.origine, chiavePrivata, Date.now() + DURATA_SECONDI * 1000),
+      firmaPronta,
     ]);
   } catch (errore) {
     // Dati o chiavi sbagliati: riprovare non serve.

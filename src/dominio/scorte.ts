@@ -48,11 +48,11 @@ function consumi(t: Terapia, dosi: Dose[], da: number, a: number): { quando: num
   ].map((quando) => ({ quando, quantita: t.dose }));
 }
 
-/** Primo giorno, entro 7, in cui la scorta non copre le dosi previste. */
-export function scortaFinisce(confezioni: Confezione[], terapie: Terapia[], dosi: Dose[], adesso: number): string | null {
+/** Primo giorno, entro quelli indicati, in cui la scorta non copre le dosi previste. */
+export function scortaFinisce(confezioni: Confezione[], terapie: Terapia[], dosi: Dose[], adesso: number, giorni = 7): string | null {
   const residue = confezioni.map((c) => ({ ...c }));
   const previsti = terapie
-    .flatMap((t) => consumi(t, dosi, adesso, adesso + 7 * 24 * ORA))
+    .flatMap((t) => consumi(t, dosi, adesso, adesso + giorni * 24 * ORA))
     .sort((a, b) => a.quando - b.quando);
   for (const { quando, quantita } of previsti) {
     const { scarichi, mancante } = scala(residue, quantita, dataDi(quando));

@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
-import { annota, leggiPromemoria, type PromemoriaLocale, salvaPromemoria, type VoceDiario } from './dati/prova';
+import { cambiaMostrati, leggiImpostazione, leggiPromemoria, leggiTutto, segnaRicevuto } from './dati/archivio';
 import { dataOra } from './dominio/promemoria';
+import { componi, type Notifica } from './dominio/testi';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: { url: string; revision: string | null }[] };
 
@@ -10,9 +11,9 @@ const CACHE = PREFISSO + impronta(file.map((f) => f.url + (f.revision ?? '')).jo
 
 /** Le pagine si salvano senza ".html": Cloudflare reindirizza, e una risposta reindirizzata non apre l'app offline. */
 const PAGINA = new URL('/', self.location.origin).href;
-const PROVA = new URL('/prova', self.location.origin).href;
+const CHIAVI = new URL('/chiavi', self.location.origin).href;
 const indirizzi = new Set(
-  file.map((f) => (f.url === 'index.html' ? PAGINA : f.url === 'prova.html' ? PROVA : new URL(f.url, self.location.origin).href)),
+  file.map((f) => (f.url === 'index.html' ? PAGINA : f.url === 'chiavi.html' ? CHIAVI : new URL(f.url, self.location.origin).href)),
 );
 
 /** Cambia nome alla cache quando cambia un file qualsiasi. */
@@ -51,7 +52,7 @@ self.addEventListener('fetch', (evento) => {
       const cache = await caches.open(CACHE);
       const salvata =
         evento.request.mode === 'navigate'
-          ? await cache.match(url.pathname === '/prova' ? PROVA : PAGINA)
+          ? await cache.match(url.pathname === '/chiavi' ? CHIAVI : PAGINA)
           : await cache.match(evento.request);
       return salvata ?? fetch(evento.request);
     })(),
@@ -75,33 +76,33 @@ function leggiDati(evento: PushEvent): DatiPush {
 const entro = <T>(ms: number, lavoro: Promise<T>): Promise<T> =>
   Promise.race([lavoro, new Promise<never>((_, rifiuta) => setTimeout(() => rifiuta(new Error('tempo scaduto')), ms))]);
 
+async function notificaLocale(id: string, adesso: number): Promise<Notifica | null> {
+  const riga = await leggiPromemoria(id);
+  if (!riga) return null;
+  return componi(riga, await leggiTutto(), adesso, (await leggiImpostazione('mostrati')) ?? []);
+}
+
 self.addEventListener('push', (evento) => {
   evento.waitUntil(
     (async () => {
-      const ricevutoAlle = Date.now();
+      const adesso = Date.now();
       const { id, previsto } = leggiDati(evento);
-      let locale: PromemoriaLocale | undefined;
-      let testoLocale: VoceDiario['testoLocale'] = 'senza identificativo';
-      if (id) {
-        try {
-          locale = await entro(2000, leggiPromemoria(id));
-          testoLocale = locale ? 'trovato' : 'non trovato';
-        } catch {
-          testoLocale = 'errore';
-        }
-      }
+      const notifica = id ? await entro(2000, notificaLocale(id, adesso)).catch(() => null) : null;
       const quando = previsto ? ` delle ${dataOra(previsto).slice(-5)}` : '';
       // Va mostrata sempre: iOS può revocare il permesso a chi riceve un push senza mostrarlo.
-      // Nella fase 1 il testo di riserva spiega il motivo.
-      await self.registration.showNotification('Armadietto', {
-        body: locale?.testo ?? `Promemoria${quando}. Apri l'app. (Testo locale: ${testoLocale})`,
-        tag: id ?? 'generico',
+      const opzioni: NotificationOptions & { renotify?: boolean } = {
+        body: notifica?.corpo ?? `Promemoria${quando}. Apri l'app.`,
+        tag: notifica?.tag ?? id ?? 'generico',
+        // Il secondo avviso prende il posto del primo, ma deve farsi sentire lo stesso.
+        renotify: true,
         icon: '/icona-192.png',
         lang: 'it',
-      });
-      await entro(2000, annota({ alle: ricevutoAlle, testoLocale })).catch(() => undefined);
-      if (locale && !locale.ricevutoAlle) {
-        await entro(2000, salvaPromemoria({ ...locale, ricevutoAlle })).catch(() => undefined);
+      };
+      await self.registration.showNotification(notifica?.titolo ?? 'Armadietto', opzioni);
+      if (id) await entro(2000, segnaRicevuto(id, adesso)).catch(() => undefined);
+      if (notifica && notifica.mostrate.length > 0) {
+        const { mostrate } = notifica;
+        await entro(2000, cambiaMostrati((prima) => [...prima, ...mostrate])).catch(() => undefined);
       }
       for (const finestra of await self.clients.matchAll({ type: 'window' })) finestra.postMessage('aggiorna');
     })(),
@@ -113,8 +114,9 @@ self.addEventListener('notificationclick', (evento) => {
   evento.waitUntil(
     (async () => {
       const [finestra] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (finestra) await finestra.focus();
-      else await self.clients.openWindow('/');
+      if (!finestra) return void (await self.clients.openWindow('/#/oggi'));
+      finestra.postMessage('oggi');
+      await finestra.focus();
     })(),
   );
 });

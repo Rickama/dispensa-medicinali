@@ -86,3 +86,19 @@ export interface Dati {
   terapie: Terapia[];
   dosi: Dose[];
 }
+
+export type TipoAvviso = 'dose' | 'secondo' | 'riepilogo' | 'rinnovo' | 'prova';
+
+/** Un avviso da ricevere. Il server ne conosce solo identificativo e orario. */
+export interface Promemoria {
+  id: string;
+  tipo: TipoAvviso;
+  quando: number;
+  terapia: string | null;
+  dose: string | null;
+  /** Orario previsto della dose, senza rinvii. */
+  previsto: number | null;
+  /** Il server l'ha accettato. */
+  inviato: boolean;
+  ricevuto: number | null;
+}

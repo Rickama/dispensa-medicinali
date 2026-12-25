@@ -96,7 +96,8 @@ In quest'ordine:
 - Il testo lo compone il service worker leggendo i dati locali, con un testo generico di riserva.
 - Il messaggio contiene solo identificativo casuale e orario: la notifica la crea sempre il service worker. Declarative Web Push è stato provato e scartato: su iOS 27.2.1 mostra il testo del server senza avviare il service worker.
 - Ogni promemoria si prende in carico in modo atomico, per non inviarlo due volte. Gli errori temporanei si riprovano ogni minuto, al massimo 5 volte.
-- Il server invia solo a indirizzi `*.push.apple.com`. Apple conserva una notifica non consegnata per 12 ore.
+- Un avviso per ogni dose e un secondo dopo 30 minuti se non è segnata. Scorte e scadenze in un riepilogo alle 9:00, solo con novità.
+- Il server invia solo a `*.push.apple.com` e `fcm.googleapis.com`, che conservano una notifica non consegnata per 12 ore. Al massimo 5 invii al minuto, contando tutti i telefoni.
 - Se una dose è stata segnata senza rete, il secondo avviso può arrivare lo stesso: il testo dice "già registrata".
 - Ogni apertura dell'app con rete rinnova la coda. L'app avvisa di aprirla prima che i promemoria finiscano.
 
@@ -122,8 +123,8 @@ IndexedDB, con versione dello schema e migrazioni.
 | `confezioni` | medicinale, scadenza, lotto, quantità iniziale e residua |
 | `terapie` | profilo, medicinale, dose, frequenza, inizio, fine |
 | `dosi` | terapia, orario previsto ed effettivo, stato, quantità scalata da ogni confezione |
-| `promemoria` | identificativo anonimo e dose collegata |
-| `impostazioni` | preferenze, ultimo backup, stato della coda |
+| `promemoria` | identificativo casuale, tipo di avviso, dose collegata, orario, ora di ricezione |
+| `impostazioni` | ultimo backup, codice di accesso, identificativo del telefono, avvisi già mostrati, ultimo aggiornamento della coda |
 
 - Ogni dose ricorda da quali confezioni ha scalato, così l'annullamento ripristina le quantità esatte.
 - Ogni dose prevista ha un identificativo unico: un doppio tocco non scala due volte.
@@ -239,7 +240,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (25 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 in progettazione. Progetto approvato: `docs/superpowers/specs/2026-12-25-fase-2-base-design.md`.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 costruita sul branch di lavoro: non è pubblicata né provata su telefoni reali. Progetti approvati in `docs/superpowers/specs/`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal branch `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -247,6 +248,10 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Il database D1 è stato creato da solo alla prima pubblicazione, senza aggiungere permessi al token.
 - I due secret sono inseriti in Settings > Runtime variables and secrets > **Production**. La sezione simile delle build non va usata: l'app non la vede.
 - Il controllo della coda parte circa 27 secondi dopo l'inizio di ogni minuto.
+
+### Fase 3, solo in locale
+- 160 test automatici e 18 percorsi nel browser superati, tipi senza errori. Iscrizione push e consegna sono simulate: le notifiche vere le confermano solo i telefoni.
+- Tempo di calcolo per 5 invii, misurato sul PC: circa 1,1 ms, senza le operazioni sul database. Il valore reale va letto in Cloudflare.
 
 ### Verificato
 - Test automatici, rieseguiti il 25 dicembre 2026: 28 su orari e server, 5 nel browser, tutti superati.
@@ -263,7 +268,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 18. Prove di affidabilità
 
-Eseguite dall'utente sul suo iPhone il 24 e 25 dicembre 2026: **tutte superate**. Le istruzioni restano per ripeterle.
+Eseguite dall'utente sul suo iPhone il 24 e 25 dicembre 2026: **tutte superate**. Istruzioni ed etichette qui sotto descrivono la pagina di prova della fase 1, sostituita da Altro > Promemoria e notifiche. Le prove della fase 3 sono nel suo progetto.
 
 ### Esiti
 
@@ -326,12 +331,11 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 ## 19. Problemi aperti
 
 - **Nessuna riserva se iOS non avvia l'app.** Con il formato classico, se il service worker non parte non compare nulla. Il formato dichiarativo mostrerebbe almeno un testo generico, ma non quello locale. Nelle prove non è mai successo, ma sono solo tre notifiche: tenerlo d'occhio nella fase 3.
-- **Notifiche perse dopo 12 ore senza rete.** È il tempo per cui Apple le conserva. Va deciso nella fase 3 se allungarlo, al massimo a 24 ore.
+- **Notifiche perse dopo 12 ore senza rete.** Scelta confermata nella fase 3: le dosi non segnate restano visibili in Oggi.
 - **Aggiornamento dell'app poco evidente.** Una versione nuova può richiedere due chiusure e riaperture. Migliorarlo nella fase 6.
-- **Testi di diagnosi provvisori.** La sezione Diagnosi e il testo "(Testo locale: …)" servono solo alla fase 1 e vanno tolti prima dell'uso reale.
-- **Colonna inutilizzata.** La tabella `promemoria` online ha una colonna `formato` rimasta dal confronto. È innocua: si può togliere nella fase 3.
+- **Resti della fase 1.** Sul server le tabelle `iscrizione` e `promemoria`, sul telefono il database `armadietto-prova`: non servono più, tranne il codice di accesso che l'app copia da lì. Eliminarli richiede l'ok dell'utente.
 - **Dipendenze di build.** `npm audit` ha segnalato 4 avvisi di gravità media in strumenti collegati a `vite-plugin-pwa`, non inclusi nell'app. La correzione proposta richiede una versione precedente: ricontrollare a ogni fase.
-- **Android: server da adattare.** Oggi conserva una sola iscrizione e invia solo a indirizzi Apple. Servono più telefoni, ognuno con i propri promemoria, e il servizio push di Google. Proposta: farlo nella fase 3, ripetendo su Android le prove delle notifiche.
+- **Android mai provato.** Il server gestisce più telefoni e il servizio di Google, ma solo nei test.
 - **Dosi doppie tra telefoni.** Con dati separati, una dose segnata su un telefono non risulta sull'altro: la stessa terapia va gestita da un solo telefono.
 
 ## 20. Prossimi passi
@@ -340,7 +344,8 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 2. Fatto: fase 1 chiusa.
 3. Fatto: profili senza limite, Android con dati separati.
 4. Fatto: progetto della fase 2 approvato e consegna 1 costruita (profili, medicinali, terapie, Oggi, scorte, backup). Pubblicate e provate dall'utente entrambe le consegne, compresa la seconda: ricerca e filtri dell'inventario, storico.
-5. Far approvare all'utente il progetto della fase 3, prima di scrivere codice.
+5. Fatto: progetto della fase 3 approvato e costruito.
+6. Con l'ok dell'utente pubblicare la fase 3, poi fargli eseguire le prove su iPhone e Android elencate nel progetto.
 
 ### Riprendere il lavoro da una sessione nuova
 - Partire dal branch `claude/affectionate-hypatia-xbd0qv`: queste sezioni si trovano lì finché non viene unito a `main`.

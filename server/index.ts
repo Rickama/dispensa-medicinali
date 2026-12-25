@@ -1,5 +1,5 @@
-import { controllaOrario } from '../src/dominio/promemoria';
-import { accoda, inviaScaduti, leggiIscrizione, preparaDatabase, registro, salvaIscrizione } from './coda';
+import { orarioAccettabile } from '../src/dominio/promemoria';
+import { inviaScaduti, iscritto, modificaCoda, preparaDatabase, registraTelefono, statoCoda } from './coda';
 import { endpointAmmesso } from './invio';
 import { chiavePubblica } from './webpush';
 
@@ -12,7 +12,8 @@ export interface Env {
 }
 
 const LUNGHEZZA_MINIMA_CODICE = 16;
-const DIMENSIONE_MASSIMA = 4096;
+const DIMENSIONE_MASSIMA = 65_536;
+const MODIFICHE_MASSIME = 500;
 
 const rispondi = (dati: unknown, status = 200) =>
   Response.json(dati, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -38,6 +39,8 @@ async function leggiCorpo(richiesta: Request): Promise<Record<string, unknown> |
 const base64url = (v: unknown, minimo: number, massimo: number): v is string =>
   typeof v === 'string' && v.length >= minimo && v.length <= massimo && /^[\w-]+$/.test(v);
 
+const identificativo = (v: unknown): v is string => base64url(v, 22, 22);
+
 async function api(richiesta: Request, env: Env): Promise<Response> {
   const url = new URL(richiesta.url);
   const pubblica = chiavePubblica(env.CHIAVE_PUSH);
@@ -50,34 +53,34 @@ async function api(richiesta: Request, env: Env): Promise<Response> {
 
   await preparaDatabase(env.DB);
 
+  // Ogni telefono ha un identificativo casuale e vede solo la propria coda.
+  const telefono = richiesta.headers.get('X-Telefono');
+  if (!identificativo(telefono)) return rispondi({ errore: 'telefono-non-valido' }, 400);
+
   switch (`${richiesta.method} ${url.pathname}`) {
-    case 'GET /api/stato': {
-      const iscrizione = await leggiIscrizione(env.DB);
-      return rispondi({ chiavePubblica: pubblica, iscritto: iscrizione !== null, registro: await registro(env.DB) });
-    }
-    case 'PUT /api/iscrizione': {
+    case 'GET /api/stato':
+      return rispondi({ chiavePubblica: pubblica, iscritto: await iscritto(env.DB, telefono), ...(await statoCoda(env.DB, telefono)) });
+    case 'PUT /api/telefono': {
       const dati = await leggiCorpo(richiesta);
       const chiavi = dati?.keys as Record<string, unknown> | undefined;
       if (!endpointAmmesso(dati?.endpoint) || !base64url(chiavi?.p256dh, 87, 87) || !base64url(chiavi?.auth, 22, 22)) {
         return rispondi({ errore: 'iscrizione-non-valida' }, 400);
       }
-      await salvaIscrizione(env.DB, {
-        endpoint: dati.endpoint,
-        p256dh: chiavi.p256dh,
-        auth: chiavi.auth,
-        origine: url.origin,
-      });
+      const iscrizione = { endpoint: dati.endpoint, p256dh: chiavi.p256dh, auth: chiavi.auth, origine: url.origin };
+      await registraTelefono(env.DB, telefono, iscrizione, Date.now());
       return rispondi({ ok: true });
     }
-    case 'POST /api/promemoria': {
-      const dati = await leggiCorpo(richiesta);
+    case 'POST /api/coda': {
+      const { aggiungi, togli } = (await leggiCorpo(richiesta)) ?? {};
       const adesso = Date.now();
-      if (!base64url(dati?.id, 22, 22)) return rispondi({ errore: 'identificativo-non-valido' }, 400);
-      const orario = controllaOrario(dati.previsto, adesso);
-      if (orario !== 'valido') return rispondi({ errore: `orario-${orario}` }, 400);
-      if (!(await leggiIscrizione(env.DB))) return rispondi({ errore: 'nessuna-iscrizione' }, 409);
-      await accoda(env.DB, dati.id, dati.previsto as number, adesso);
-      return rispondi({ ok: true }, 201);
+      const voce = (v: unknown): v is [string, number] =>
+        Array.isArray(v) && v.length === 2 && identificativo(v[0]) && orarioAccettabile(v[1], adesso);
+      const elenco = <T>(v: unknown, valido: (x: unknown) => x is T): v is T[] =>
+        Array.isArray(v) && v.length <= MODIFICHE_MASSIME && v.every(valido);
+      if (!elenco(aggiungi, voce) || !elenco(togli, identificativo)) return rispondi({ errore: 'coda-non-valida' }, 400);
+      if (!(await iscritto(env.DB, telefono))) return rispondi({ errore: 'nessuna-iscrizione' }, 409);
+      await modificaCoda(env.DB, telefono, aggiungi, togli, adesso);
+      return rispondi({ ok: true });
     }
     default:
       return rispondi({ errore: 'non-trovato' }, 404);

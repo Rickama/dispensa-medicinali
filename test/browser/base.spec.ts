@@ -205,8 +205,8 @@ test('si apre e funziona senza rete', async ({ page, context }) => {
   await page.reload();
   await expect(page.getByRole('link', { name: 'Persona A' })).toBeVisible();
   await creaMedicinale(page, []);
-  await page.goto('/prova');
-  await expect(page.getByText('Prova delle notifiche', { exact: true })).toBeVisible();
+  await page.goto('/chiavi');
+  await expect(page.getByRole('heading', { name: 'Genera le chiavi' })).toBeVisible();
 });
 
 test('un backup reimportato restituisce gli stessi dati, uno guasto non cambia nulla', async ({ page }) => {

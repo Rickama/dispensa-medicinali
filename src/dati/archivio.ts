@@ -7,7 +7,7 @@ import { MINUTO } from '../dominio/promemoria';
 import { scala } from '../dominio/scorte';
 import { dataDi } from '../dominio/tempo';
 import { chiudi, doseAperta, type Prevista } from '../dominio/terapie';
-import type { Confezione, Dati, Dose, Medicinale, Profilo, Terapia } from '../dominio/tipi';
+import type { Confezione, Dati, Dose, Medicinale, Profilo, Promemoria, Terapia } from '../dominio/tipi';
 
 interface Schema extends DBSchema {
   profili: { key: string; value: Profilo };
@@ -16,6 +16,7 @@ interface Schema extends DBSchema {
   terapie: { key: string; value: Terapia };
   dosi: { key: string; value: Dose };
   impostazioni: { key: string; value: unknown };
+  promemoria: { key: string; value: Promemoria };
 }
 
 const ARCHIVI = ['profili', 'medicinali', 'confezioni', 'terapie', 'dosi'] as const;
@@ -27,12 +28,18 @@ const FUTURO = "L'ora non può essere nel futuro.";
 
 let aperto: Promise<IDBPDatabase<Schema>> | undefined;
 function apri(): Promise<IDBPDatabase<Schema>> {
-  aperto ??= openDB<Schema>('armadietto', 1, {
-    upgrade(db) {
-      for (const nome of ARCHIVI) db.createObjectStore(nome, { keyPath: 'id' });
-      db.createObjectStore('impostazioni');
+  aperto ??= openDB<Schema>('armadietto', 2, {
+    upgrade(db, versione) {
+      if (versione < 1) {
+        for (const nome of ARCHIVI) db.createObjectStore(nome, { keyPath: 'id' });
+        db.createObjectStore('impostazioni');
+      }
+      if (versione < 2) db.createObjectStore('promemoria', { keyPath: 'id' });
     },
-    blocking: (_vecchia, _nuova, evento) => (evento.target as IDBDatabase).close(),
+    blocking(_vecchia, _nuova, evento) {
+      aperto = undefined;
+      (evento.target as IDBDatabase).close();
+    },
     terminated: () => (aperto = undefined),
   }).catch((errore: unknown) => {
     aperto = undefined;
@@ -59,6 +66,48 @@ export const salvaMedicinale = async (m: Medicinale) => void (await (await apri(
 export const salvaConfezione = async (c: Confezione) => void (await (await apri()).put('confezioni', c));
 export const salvaTerapia = async (t: Terapia) => void (await (await apri()).put('terapie', t));
 export const segnaBackup = async (alle: number) => void (await (await apri()).put('impostazioni', alle, 'ultimoBackup'));
+
+/** Valori di questo telefono, esclusi dal backup. */
+export interface Impostazioni {
+  codice: string;
+  /** Identificativo casuale con cui il server distingue i telefoni. */
+  telefono: string;
+  /** Ultima iscrizione accettata dal server. */
+  endpoint: string;
+  /** Novità su scorte e scadenze già comunicate. */
+  mostrati: string[];
+  /** Ultimo confronto riuscito con il server. */
+  sincronizzato: number;
+}
+export const leggiImpostazione = async <K extends keyof Impostazioni>(nome: K) =>
+  (await (await apri()).get('impostazioni', nome)) as Impostazioni[K] | undefined;
+export const salvaImpostazione = async <K extends keyof Impostazioni>(nome: K, valore: Impostazioni[K]) =>
+  void (await (await apri()).put('impostazioni', valore, nome));
+
+/** In una sola transazione: app e service worker possono aggiornarli insieme. */
+export async function cambiaMostrati(cambia: (attuali: string[]) => string[]): Promise<string[]> {
+  const tx = (await apri()).transaction('impostazioni', 'readwrite');
+  const nuovi = [...new Set(cambia(((await tx.store.get('mostrati')) as string[] | undefined) ?? []))];
+  await tx.store.put(nuovi, 'mostrati');
+  await tx.done;
+  return nuovi;
+}
+
+export const leggiPromemoria = async (id: string) => (await apri()).get('promemoria', id);
+export const tuttiIPromemoria = async () => (await apri()).getAll('promemoria');
+export async function cambiaPromemoria(salva: Promemoria[], togli: string[] = []): Promise<void> {
+  const tx = (await apri()).transaction('promemoria', 'readwrite');
+  for (const p of salva) void tx.store.put(p);
+  for (const id of togli) void tx.store.delete(id);
+  await tx.done;
+}
+/** Senza sovrascrivere ciò che l'app può aver cambiato nel frattempo. */
+export async function segnaRicevuto(id: string, alle: number): Promise<void> {
+  const tx = (await apri()).transaction('promemoria', 'readwrite');
+  const p = await tx.store.get(id);
+  if (p && p.ricevuto === null) await tx.store.put({ ...p, ricevuto: alle });
+  await tx.done;
+}
 
 const alMinuto = (ms: number) => Math.floor(ms / MINUTO) * MINUTO;
 

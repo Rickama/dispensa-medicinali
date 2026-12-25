@@ -1,6 +1,6 @@
 # Fase 3: promemoria. Progetto
 
-Data: 25 dicembre 2026. Stato: **in attesa dell'approvazione dell'utente**.
+Data: 25 dicembre 2026. Stato: **approvato dall'utente il 25 dicembre 2026**.
 
 Completa `SPEC.md`, che resta valida. Le scelte di Claude sono segnate con **[scelta]**.
 

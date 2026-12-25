@@ -99,8 +99,7 @@ export function Altro() {
       <Backup />
       <section>
         <h2>Notifiche</h2>
-        <p>Per ora c'è solo la pagina di prova: i promemoria delle terapie arriveranno più avanti.</p>
-        <a href="/prova">Apri la prova delle notifiche</a>
+        <a href="#/notifiche">Promemoria e notifiche</a>
       </section>
     </>
   );
