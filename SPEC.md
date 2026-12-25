@@ -239,7 +239,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (25 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2: consegna 1 pubblicata il 25 dicembre 2026 (commit `592e1b1`) e provata dall'utente sul telefono, con esito positivo. Consegna 2 costruita sul branch di lavoro, da pubblicare e provare. Progetto approvato: `docs/superpowers/specs/2026-12-25-fase-2-base-design.md`.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 in progettazione. Progetto approvato: `docs/superpowers/specs/2026-12-25-fase-2-base-design.md`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal branch `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -339,8 +339,8 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 1. Fatto: prove della sezione 18 superate ed esiti registrati.
 2. Fatto: fase 1 chiusa.
 3. Fatto: profili senza limite, Android con dati separati.
-4. Fatto: progetto della fase 2 approvato e consegna 1 costruita (profili, medicinali, terapie, Oggi, scorte, backup). Pubblicata e provata dall'utente. Segue la consegna 2: ricerca e filtri dell'inventario, storico.
-5. Fase 2, in quest'ordine: regole su orari, frequenze, scorte e scadenze con i loro test; database locale con migrazioni; schermate; backup.
+4. Fatto: progetto della fase 2 approvato e consegna 1 costruita (profili, medicinali, terapie, Oggi, scorte, backup). Pubblicate e provate dall'utente entrambe le consegne, compresa la seconda: ricerca e filtri dell'inventario, storico.
+5. Far approvare all'utente il progetto della fase 3, prima di scrivere codice.
 
 ### Riprendere il lavoro da una sessione nuova
 - Partire dal branch `claude/affectionate-hypatia-xbd0qv`: queste sezioni si trovano lì finché non viene unito a `main`.
