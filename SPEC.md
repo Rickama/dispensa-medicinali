@@ -241,7 +241,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (26 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 chiusa con l'ok dell'utente il 26 dicembre 2026, dopo le sue prove su iPhone e Android: pubblicata (commit `9ce1e03`). Fase 4: progetto approvato il 26 dicembre 2026, consegna 1 (codici) costruita e non ancora pubblicata. Progetti approvati in `docs/superpowers/specs/`.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 chiusa con l'ok dell'utente il 26 dicembre 2026, dopo le sue prove su iPhone e Android: pubblicata (commit `9ce1e03`). Fase 4: progetto approvato il 26 dicembre 2026, consegna 1 (codici) pubblicata lo stesso giorno (commit `f43a4ac`) e da provare sui telefoni. Progetti approvati in `docs/superpowers/specs/`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal branch `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
