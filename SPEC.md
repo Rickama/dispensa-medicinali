@@ -239,9 +239,9 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Un backup esportato e reimportato restituisce gli stessi dati.
 - L'utente ha confermato sul suo iPhone notifiche, scansione e fluidità del 3D. Queste prove le fa solo l'utente: non vanno dichiarate superate al suo posto.
 
-## 17. Stato attuale (25 dicembre 2026)
+## 17. Stato attuale (26 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 pubblicata il 25 dicembre 2026 (commit `db1f8a2`), prove sui telefoni in corso. Progetti approvati in `docs/superpowers/specs/`.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 chiusa con l'ok dell'utente il 26 dicembre 2026, dopo le sue prove su iPhone e Android: pubblicata (commit `9ce1e03`). Fase 4 in progettazione. Progetti approvati in `docs/superpowers/specs/`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal branch `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -354,7 +354,9 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 4. Fatto: progetto della fase 2 approvato e consegna 1 costruita (profili, medicinali, terapie, Oggi, scorte, backup). Pubblicate e provate dall'utente entrambe le consegne, compresa la seconda: ricerca e filtri dell'inventario, storico.
 5. Fatto: progetto della fase 3 approvato e costruito.
 6. Fatto: fase 3 pubblicata e provata dall'utente su iPhone e Android.
-7. Con l'ok dell'utente chiudere la fase 3. Restano da controllare l'uso normale per almeno due giorni sul primo telefono Android e il tempo di calcolo in Cloudflare con la sola versione nuova.
+7. Fatto: fase 3 chiusa. Restano da controllare l'uso normale per almeno due giorni sul primo telefono Android e il tempo di calcolo in Cloudflare con la sola versione nuova.
+8. Preparare il progetto della fase 4 e farlo approvare prima di scrivere codice.
+9. Proposte da decidere: aggiornamento automatico dell'app, guida alla batteria per Android, pulizia dei resti della fase 1.
 
 ### Riprendere il lavoro da una sessione nuova
 - Partire dal branch `claude/affectionate-hypatia-xbd0qv`: queste sezioni si trovano lì finché non viene unito a `main`.
