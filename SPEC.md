@@ -256,6 +256,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Android, più tardi: tolti il risparmio energetico e le restrizioni di Chrome su un telefono, prova e dosi arrivate a +28 e +29 s. Un secondo avviso è arrivato a +37 s, altri tre (14:00, 16:39 e 17:30) non risultavano ricevuti. L'ultimo era stato inviato a telefono spento, insieme a una dose arrivata alla riaccensione. Su un secondo telefono Android la dose è arrivata a +1 min 52 s, solo allo sblocco.
 - Su richiesta dell'utente il secondo avviso a 30 minuti è sostituito da tre richiami a 5, 10 e 15 minuti. Il registro ora segna la ricezione prima di mostrare la notifica. Pubblicato il 25 dicembre 2026 (commit `9ce1e03`).
 - Prove dei richiami su due Android, stessa rete Wi-Fi. Sul secondo telefono dose a +27 s e, secondo l'utente, richiami arrivati. Sul primo, in Wi-Fi: dose delle 18:20 e richiamo delle 18:35 non ricevuti, richiamo delle 18:25 a +2 min 39 s, delle 18:30 a +31 s. Sullo stesso telefono con i soli dati mobili: dose e tre richiami tutti ricevuti entro +28 s, con una sola notifica visibile, come previsto. Chiesto all'utente di dimenticare la rete Wi-Fi e ricollegarsi, poi prova ripetuta in Wi-Fi: dose e tre richiami tutti ricevuti entro +30 s.
+- 26 dicembre 2026: l'utente conferma che tutti gli avvisi sono arrivati e che le prove rimaste sono superate (tre richiami su iPhone, dose segnata in anticipo e dopo l'avviso, dose rimandata, due dosi alla stessa ora, dopo la notte, modalità aereo). Esito riferito a voce, senza orari.
 - Dopo un aggiornamento la pagina già aperta resta alla versione vecchia finché non si chiude e riapre l'app, mentre il service worker è già nuovo: gli avvisi programmati dalla pagina vecchia possono risultare "non più validi".
 - 160 test automatici e 18 percorsi nel browser superati, tipi senza errori. Iscrizione push e consegna sono simulate: le notifiche vere le confermano solo i telefoni.
 - Tempo di calcolo per 5 invii, misurato sul PC: circa 1,1 ms, senza le operazioni sul database. Il valore reale va letto in Cloudflare.
@@ -352,7 +353,8 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 3. Fatto: profili senza limite, Android con dati separati.
 4. Fatto: progetto della fase 2 approvato e consegna 1 costruita (profili, medicinali, terapie, Oggi, scorte, backup). Pubblicate e provate dall'utente entrambe le consegne, compresa la seconda: ricerca e filtri dell'inventario, storico.
 5. Fatto: progetto della fase 3 approvato e costruito.
-6. Con l'ok dell'utente pubblicare la fase 3, poi fargli eseguire le prove su iPhone e Android elencate nel progetto.
+6. Fatto: fase 3 pubblicata e provata dall'utente su iPhone e Android.
+7. Con l'ok dell'utente chiudere la fase 3. Restano da controllare l'uso normale per almeno due giorni sul primo telefono Android e il tempo di calcolo in Cloudflare con la sola versione nuova.
 
 ### Riprendere il lavoro da una sessione nuova
 - Partire dal branch `claude/affectionate-hypatia-xbd0qv`: queste sezioni si trovano lì finché non viene unito a `main`.
