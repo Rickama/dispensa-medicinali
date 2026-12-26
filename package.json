@@ -24,6 +24,7 @@
   "dependencies": {
     "idb": "^8.0.4",
     "preact": "^11.3.0",
-    "temporal-polyfill": "^1.0.9"
+    "temporal-polyfill": "^1.0.9",
+    "zxing-wasm": "^3.1.9"
   }
 }

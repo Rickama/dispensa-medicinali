@@ -3,6 +3,7 @@ import { eliminaProfilo, salvaProfilo, segnaBackup, sostituisciTutto } from '../
 import { creaBackup, leggiBackup } from '../dominio/backup';
 import { dataDi, oraDi } from '../dominio/tempo';
 import type { Dati, Profilo } from '../dominio/tipi';
+import elenco from '../scansione/aifa.json';
 import { dataBreve, nuovoId, Pagina, perNome, Scelta, Testo, useApp, vai } from './comuni';
 
 const quanti = (n: number, uno: string, molti: string) => `${n} ${n === 1 ? uno : molti}`;
@@ -100,6 +101,13 @@ export function Altro() {
       <section>
         <h2>Notifiche</h2>
         <a href="#/notifiche">Promemoria e notifiche</a>
+      </section>
+      <section>
+        <h2>Elenco dei medicinali</h2>
+        <p>
+          Nomi e principi attivi vengono dagli open data dell'<a href="https://www.aifa.gov.it/web/guest/liste-dei-farmaci" target="_blank" rel="noreferrer">AIFA</a>, con licenza CC-BY 4.0, ridotti ai campi usati dall'app.
+          Elenco del {dataBreve(elenco.data)}: i medicinali più recenti possono mancare.
+        </p>
       </section>
     </>
   );

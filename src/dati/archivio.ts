@@ -244,6 +244,13 @@ export function modificaTerapia(vecchia: string, nuova: Terapia): Promise<void> 
   });
 }
 
+/** Dopo una scansione: o si salvano entrambi, o nessuno dei due. */
+export const salvaInsieme = (medicinale: Medicinale | null, confezione: Confezione): Promise<void> =>
+  atomica(async (tx) => {
+    if (medicinale) await tx.objectStore('medicinali').put(medicinale);
+    await tx.objectStore('confezioni').put(confezione);
+  });
+
 export const terminaTerapia = (id: string, adesso: number): Promise<void> => atomica((tx) => chiudiSerie(tx, id, adesso));
 
 /** Elimina anche le terapie e le dosi del profilo. Le scorte non cambiano. */

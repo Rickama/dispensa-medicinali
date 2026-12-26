@@ -1,6 +1,6 @@
 # Fase 4: scansione e foto. Progetto
 
-Data: 26 dicembre 2026. Stato: **da approvare**.
+Data: 26 dicembre 2026. Stato: **approvato dall'utente il 26 dicembre 2026**.
 
 Completa `SPEC.md`, che resta valida. Le scelte di Claude sono segnate con **[scelta]**.
 

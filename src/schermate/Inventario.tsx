@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 import { eliminaMedicinale, salvaConfezione, salvaMedicinale } from '../dati/archivio';
 import { filtra, type Filtro } from '../dominio/inventario';
-import { conUnita, leggiQuantita, scriviQuantita } from '../dominio/quantita';
+import { conUnita } from '../dominio/quantita';
 import { scortaValida, statoScadenza } from '../dominio/scorte';
-import { dataDi, fineMese } from '../dominio/tempo';
-import type { Categoria, Confezione, Medicinale } from '../dominio/tipi';
-import { dataBreve, nuovoId, Pagina, perNome, Scelta, Testo, useApp, vai } from './comuni';
+import { dataDi } from '../dominio/tempo';
+import type { Confezione, Medicinale } from '../dominio/tipi';
+import { Aggiungi } from './Aggiungi';
+import { CATEGORIE, useCampiConfezione, useCampiMedicinale } from './campi';
+import { dataBreve, Pagina, perNome, Scelta, Testo, useApp, vai } from './comuni';
 
 const STATI = { scaduta: '✕ scaduta', entro7: '! scade entro 7 giorni', entro30: 'scade entro 30 giorni', valida: '' };
 
@@ -15,6 +17,7 @@ let ultimoFiltro: Filtro = { testo: '', categoria: '', stato: '' };
 export function Inventario() {
   const { dati, adesso } = useApp();
   const [filtro, setFiltro] = useState(ultimoFiltro);
+  const [scansiona, setScansiona] = useState(false);
   const cambia = (parte: Partial<Filtro>) => setFiltro((ultimoFiltro = { ...filtro, ...parte }));
   const oggi = dataDi(adesso);
   const riga = (m: Medicinale) => {
@@ -30,10 +33,12 @@ export function Inventario() {
   };
   const elenco = filtra(dati.medicinali, dati.confezioni, filtro, oggi).sort(perNome);
   const archiviati = elenco.filter((m) => m.archiviato);
+  if (scansiona) return <Aggiungi aMano={() => vai('medicinale/nuovo')} chiudi={() => setScansiona(false)} />;
   return (
     <>
       <header><h1>Inventario</h1></header>
-      <button type="button" onClick={() => vai('medicinale/nuovo')}>Nuovo medicinale</button>
+      <button type="button" onClick={() => setScansiona(true)}>Scansiona</button>
+      <button type="button" class="secondario" onClick={() => vai('medicinale/nuovo')}>Nuovo medicinale</button>
       {dati.medicinali.length > 0 && (
         <div class="scheda">
           <Testo nome="Cerca per nome o principio attivo" valore={filtro.testo} cambia={(testo) => cambia({ testo })} />
@@ -49,51 +54,22 @@ export function Inventario() {
   );
 }
 
-const UNITA = ['compresse', 'capsule', 'bustine', 'fiale', 'ml', 'gocce', 'applicazioni'];
-const CATEGORIE: [Categoria, string][] = [['farmaco', 'Farmaco'], ['integratore', 'Integratore'], ['veterinario', 'Veterinario']];
-
 export function ModuloMedicinale({ id }: { id: string }) {
   const { dati, avvisa, esegui } = useApp();
   const m = dati.medicinali.find((x) => x.id === id);
-  const [nome, setNome] = useState(m?.nome ?? '');
-  const [principio, setPrincipio] = useState(m?.principio ?? '');
-  const [scopo, setScopo] = useState(m?.scopo ?? '');
-  const [categoria, setCategoria] = useState<Categoria | ''>(m?.categoria ?? '');
-  const [forma, setForma] = useState(m?.forma ?? '');
-  const nota = m !== undefined && !UNITA.includes(m.unita);
-  const [unita, setUnita] = useState(nota ? 'altro' : (m?.unita ?? ''));
-  const [altra, setAltra] = useState(nota ? m.unita : '');
-  const [contaScorta, setContaScorta] = useState(m?.contaScorta ?? true);
-  const [soglia, setSoglia] = useState(m?.soglia != null ? scriviQuantita(m.soglia) : '');
-  const [note, setNote] = useState(m?.note ?? '');
   const inUso = m !== undefined && (dati.terapie.some((t) => t.medicinale === m.id) || dati.confezioni.some((c) => c.medicinale === m.id));
+  const { campi, leggi } = useCampiMedicinale(m ?? {}, { inUso });
 
   async function salva(e: Event) {
     e.preventDefault();
-    const misura = (unita === 'altro' ? altra : unita).trim();
-    const minimo = soglia.trim() ? leggiQuantita(soglia, true) : null;
-    if (!nome.trim() || !categoria || !misura) return avvisa('Completa nome, categoria e unità.', true);
-    if (soglia.trim() && minimo === null) return avvisa('La soglia deve essere un numero, per esempio 5.', true);
-    const nuovo: Medicinale = {
-      id: m?.id ?? nuovoId(), nome: nome.trim(), principio: principio.trim(), scopo: scopo.trim(), categoria, note: note.trim(), forma: forma.trim(),
-      unita: misura, contaScorta, aic: m?.aic ?? '', soglia: minimo, archiviato: m?.archiviato ?? false,
-    };
+    const nuovo = leggi();
+    if (typeof nuovo === 'string') return avvisa(nuovo, true);
     if (await esegui(() => salvaMedicinale(nuovo))) vai(`medicinale/${nuovo.id}`);
   }
   return (
     <Pagina titolo={m ? 'Modifica medicinale' : 'Nuovo medicinale'} indietro={m ? `medicinale/${m.id}` : 'inventario'}>
       <form class="scheda" onSubmit={salva}>
-        <Testo nome="Nome" valore={nome} cambia={setNome} obbligatorio />
-        <Scelta nome="Categoria" valore={categoria} cambia={setCategoria} voci={CATEGORIE} />
-        <Scelta nome="Unità" valore={unita} cambia={setUnita} bloccata={inUso} voci={[...UNITA.map((u): [string, string] => [u, u]), ['altro', 'altro…']]}
-          aiuto={inUso ? "Non si può cambiare: ci sono già terapie o confezioni." : 'Vale per le dosi e per le confezioni: non ci sono conversioni.'} />
-        {unita === 'altro' && !inUso && <Testo nome="Quale unità" valore={altra} cambia={setAltra} obbligatorio />}
-        <label class="spunta"><input type="checkbox" checked={contaScorta} onChange={(e) => setContaScorta(e.currentTarget.checked)} /> Conta la scorta</label>
-        {contaScorta && <Testo nome="Soglia di avviso al bisogno (facoltativa)" valore={soglia} cambia={setSoglia} numerico aiuto="Avvisa quando la scorta arriva a questa quantità, solo per le terapie al bisogno." />}
-        <Testo nome="Principio attivo (facoltativo)" valore={principio} cambia={setPrincipio} />
-        <Testo nome="A cosa serve (facoltativo)" valore={scopo} cambia={setScopo} />
-        <Testo nome="Forma (facoltativa)" valore={forma} cambia={setForma} />
-        <Testo nome="Note (facoltative)" valore={note} cambia={setNote} />
+        {campi}
         <button type="submit">Salva medicinale</button>
       </form>
     </Pagina>
@@ -102,27 +78,16 @@ export function ModuloMedicinale({ id }: { id: string }) {
 
 function ModuloConfezione({ medicinale, confezione, chiudi }: { medicinale: Medicinale; confezione?: Confezione; chiudi: () => void }) {
   const { avvisa, esegui } = useApp();
-  const [soloMese, setSoloMese] = useState(!confezione);
-  const [scadenza, setScadenza] = useState(confezione?.scadenza ?? '');
-  const [quantita, setQuantita] = useState(confezione?.residua != null ? scriviQuantita(confezione.residua) : '');
-  const [lotto, setLotto] = useState(confezione?.lotto ?? '');
+  const { campi, leggi } = useCampiConfezione(confezione ?? {}, medicinale);
   async function salva(e: Event) {
     e.preventDefault();
-    if (!(soloMese ? /^\d{4}-\d{2}$/ : /^\d{4}-\d{2}-\d{2}$/).test(scadenza)) return avvisa('Scrivi la scadenza.', true);
-    const numero = medicinale.contaScorta ? leggiQuantita(quantita, confezione !== undefined) : (confezione?.residua ?? null);
-    if (medicinale.contaScorta && numero === null) return avvisa('Scrivi la quantità come numero, per esempio 20 oppure 7,5.', true);
-    const riuscito = await esegui(() => salvaConfezione({
-      id: confezione?.id ?? nuovoId(), medicinale: medicinale.id, scadenza: soloMese ? fineMese(scadenza) : scadenza, lotto: lotto.trim(),
-      iniziale: confezione?.iniziale ?? numero, residua: numero, rimossa: false,
-    }));
-    if (riuscito) chiudi();
+    const nuova = leggi(medicinale.id);
+    if (typeof nuova === 'string') return avvisa(nuova, true);
+    if (await esegui(() => salvaConfezione(nuova))) chiudi();
   }
   return (
     <form class="scheda" onSubmit={salva}>
-      <Testo nome={soloMese ? 'Scadenza (mese e anno)' : 'Scadenza (giorno)'} tipo={soloMese ? 'month' : 'date'} valore={scadenza} cambia={setScadenza} obbligatorio aiuto={soloMese ? "Vale fino all'ultimo giorno del mese. Formato: AAAA-MM." : undefined} />
-      <label class="spunta"><input type="checkbox" checked={!soloMese} onChange={(e) => { setSoloMese(!e.currentTarget.checked); setScadenza(''); }} /> È indicato anche il giorno</label>
-      {medicinale.contaScorta && <Testo nome={`Quantità ${confezione ? 'residua ' : ''}(${medicinale.unita})`} valore={quantita} cambia={setQuantita} numerico obbligatorio />}
-      <Testo nome="Lotto (facoltativo)" valore={lotto} cambia={setLotto} />
+      {campi}
       <div class="riga">
         <button type="submit">Salva confezione</button>
         <button type="button" class="secondario" onClick={chiudi}>Chiudi</button>
@@ -134,8 +99,12 @@ function ModuloConfezione({ medicinale, confezione, chiudi }: { medicinale: Medi
 export function DettaglioMedicinale({ id }: { id: string }) {
   const { dati, adesso, avvisa, esegui } = useApp();
   const [aperta, setAperta] = useState<string | null>(null);
+  const [scansiona, setScansiona] = useState(false);
   const m = dati.medicinali.find((x) => x.id === id);
   if (!m) return <Pagina titolo="Medicinale" indietro="inventario"><p>Questo medicinale non esiste più.</p></Pagina>;
+  if (scansiona) {
+    return <Aggiungi medicinale={m} aMano={() => { setScansiona(false); setAperta('nuova'); }} chiudi={() => setScansiona(false)} />;
+  }
   const oggi = dataDi(adesso);
   const confezioni = dati.confezioni.filter((c) => c.medicinale === id && !c.rimossa).sort((a, b) => a.scadenza.localeCompare(b.scadenza));
   const elimina = async () => {
@@ -184,7 +153,12 @@ export function DettaglioMedicinale({ id }: { id: string }) {
         </ul>
         {aperta === 'nuova'
           ? <ModuloConfezione medicinale={m} chiudi={() => setAperta(null)} />
-          : <button type="button" onClick={() => setAperta('nuova')}>Aggiungi confezione</button>}
+          : (
+            <>
+              <button type="button" onClick={() => setScansiona(true)}>Scansiona confezione</button>
+              <button type="button" class="secondario" onClick={() => setAperta('nuova')}>Aggiungi confezione</button>
+            </>
+          )}
       </section>
     </Pagina>
   );

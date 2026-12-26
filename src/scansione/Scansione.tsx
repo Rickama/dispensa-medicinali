@@ -1,0 +1,126 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { DatiCodice } from '../dominio/codici';
+import { preparaElenco, preparaLettore } from './file';
+import { leggiImmagine } from './lettore';
+
+const PAUSA = 120;
+/** Oltre questa misura la foto rallenta la lettura senza migliorarla. */
+const LATO_FOTO = 2400;
+const INUTILE = 'Questo codice non contiene dati del medicinale. Cerca quello quadrato o il bollino.';
+
+const attesa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function ritaglia(sorgente: CanvasImageSource, x: number, y: number, l: number, a: number, scala: number): ImageData {
+  const tela = document.createElement('canvas');
+  tela.width = Math.round(l * scala);
+  tela.height = Math.round(a * scala);
+  const disegno = tela.getContext('2d', { willReadFrequently: true })!;
+  disegno.drawImage(sorgente, x, y, l, a, 0, 0, tela.width, tela.height);
+  return disegno.getImageData(0, 0, tela.width, tela.height);
+}
+
+function motivo(errore: unknown): string {
+  const nome = errore instanceof DOMException ? errore.name : '';
+  if (nome === 'NotAllowedError') return 'La fotocamera non è permessa. Puoi permetterla nelle impostazioni del telefono, oppure fotografare il codice.';
+  if (nome === 'NotFoundError' || !navigator.mediaDevices) return 'Fotocamera non trovata. Puoi fotografare il codice o scrivere a mano.';
+  return 'La fotocamera non parte. Puoi fotografare il codice o scrivere a mano.';
+}
+
+/**
+ * Si apre sopra la schermata, senza cambiare indirizzo: su iPhone, nelle app aggiunte alla schermata Home,
+ * a ogni cambio di indirizzo il permesso della fotocamera può essere richiesto di nuovo.
+ */
+export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) => void; aMano: () => void; chiudi: () => void }) {
+  const finestra = useRef<HTMLDialogElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const finito = useRef(false);
+  const [stato, setStato] = useState('Preparo la fotocamera…');
+  const [pronto, setPronto] = useState(false);
+  const [visibile, setVisibile] = useState(document.visibilityState === 'visible');
+
+  const consegna = (dati: DatiCodice) => {
+    if (finito.current) return;
+    finito.current = true;
+    letto(dati);
+  };
+
+  useLayoutEffect(() => finestra.current!.showModal(), []);
+  useEffect(() => {
+    const cambia = () => setVisibile(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', cambia);
+    void preparaElenco().catch(() => undefined);
+    preparaLettore().then(() => setPronto(true), (errore: unknown) => setStato(errore instanceof TypeError ? 'Per la prima scansione serve la rete. Ora puoi scrivere a mano.' : 'Il lettore dei codici non parte su questo telefono. Puoi scrivere a mano.'));
+    return () => document.removeEventListener('visibilitychange', cambia);
+  }, []);
+
+  // La fotocamera resta accesa solo con la finestra aperta e in primo piano.
+  useEffect(() => {
+    if (!pronto || !visibile) return;
+    let attiva = true;
+    let flusso: MediaStream | undefined;
+    const spegni = () => flusso?.getTracks().forEach((t) => t.stop());
+    void (async () => {
+      try {
+        flusso = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        if (!attiva) return spegni();
+        const traccia = flusso.getVideoTracks()[0]!;
+        // Un ingrandimento leggero permette di stare più lontani: da vicino molte fotocamere non mettono a fuoco.
+        const zoom = (traccia.getCapabilities?.() as { zoom?: { max: number } } | undefined)?.zoom;
+        if (zoom && zoom.max >= 2) await traccia.applyConstraints({ advanced: [{ zoom: 2 } as MediaTrackConstraintSet] }).catch(() => undefined);
+        const v = video.current!;
+        v.srcObject = flusso;
+        await v.play();
+        setStato('Inquadra il codice quadrato o il bollino.');
+        let precedente = '';
+        while (attiva) {
+          await attesa(PAUSA);
+          const lato = Math.min(v.videoWidth, v.videoHeight);
+          if (!attiva || lato === 0) continue;
+          const lettura = await leggiImmagine(ritaglia(v, (v.videoWidth - lato) / 2, (v.videoHeight - lato) / 2, lato, lato, 1));
+          if (!attiva) return;
+          if (lettura === 'inutile') setStato(INUTILE);
+          // Due letture uguali di fila: un'immagine mossa non deve bastare.
+          const attuale = lettura && lettura !== 'inutile' ? JSON.stringify(lettura) : '';
+          if (attuale && attuale === precedente) return consegna(lettura as DatiCodice);
+          precedente = attuale;
+        }
+      } catch (errore) {
+        if (attiva) setStato(motivo(errore));
+      }
+    })();
+    return () => {
+      attiva = false;
+      spegni();
+    };
+  }, [pronto, visibile]);
+
+  const daFoto = async (campo: HTMLInputElement) => {
+    const file = campo.files?.[0];
+    campo.value = '';
+    if (!file) return;
+    setStato('Leggo la foto…');
+    try {
+      await preparaLettore();
+      const foto = await createImageBitmap(file);
+      const scala = Math.min(1, LATO_FOTO / Math.max(foto.width, foto.height));
+      const lettura = await leggiImmagine(ritaglia(foto, 0, 0, foto.width, foto.height, scala));
+      foto.close();
+      if (lettura && lettura !== 'inutile') return consegna(lettura);
+      setStato(lettura === 'inutile' ? INUTILE : 'Nessun codice leggibile nella foto. Avvicinati, con più luce e senza riflessi.');
+    } catch {
+      setStato('Non riesco a leggere questa foto. Riprova o scrivi a mano.');
+    }
+  };
+
+  return (
+    <dialog ref={finestra} class="scansione" aria-label="Scansiona una confezione" onCancel={(e) => { e.preventDefault(); chiudi(); }}>
+      <div class="inquadratura"><video ref={video} muted playsInline aria-hidden="true" /></div>
+      <p role="status">{stato}</p>
+      <label class="pulsante">Fotografa il codice
+        <input type="file" accept="image/*" capture="environment" onChange={(e) => void daFoto(e.currentTarget)} />
+      </label>
+      <button type="button" class="secondario" onClick={aMano}>Scrivi a mano</button>
+      <button type="button" class="secondario" onClick={chiudi}>Chiudi</button>
+    </dialog>
+  );
+}

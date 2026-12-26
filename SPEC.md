@@ -138,7 +138,7 @@ Sul server (Cloudflare D1): iscrizione push, identificativi casuali, orari in UT
 
 ### Codici
 - Safari su iOS non supporta BarcodeDetector: si usa `zxing-wasm`.
-- GS1 Data Matrix: prodotto, lotto, scadenza e codice AIC se presente. Il formato va verificato sulle specifiche GS1, compreso il giorno di scadenza "00".
+- GS1 Data Matrix: prodotto, lotto, scadenza e codice AIC (campo 716, 9 cifre) se presente. Il giorno di scadenza "00" vale la fine del mese. Se la struttura non torna si scarta tutto. Il testo ufficiale del decreto del 6 marzo 2025 non è stato letto: la conferma viene dalle confezioni vere.
 - Vecchio bollino: codice a barre Code 32. Da qui si ricava il codice AIC, mentre la scadenza va presa da foto o a mano.
 - Il bollino è ammesso sui nuovi lotti fino all'8 febbraio 2027, e quelle confezioni restano in vendita fino a scadenza. Entrambi i codici servono a lungo.
 
@@ -146,7 +146,7 @@ Sul server (Cloudflare D1): iscrizione push, identificativi casuali, orari in UT
 - Fonte: AIFA, open data CC-BY 4.0, da citare nell'app. Pagina: https://www.aifa.gov.it/web/guest/liste-dei-farmaci
 - File: https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv (separatore `;`, 82 MB, 159.835 confezioni a dicembre 2026).
 - Campi utili: `CODICE_AIC` (9 cifre, unico), `DENOMINAZIONE`, `DESCRIZIONE`, `FORMA`, `PA_ASSOCIATI`, `STATO_AMMINISTRATIVO`.
-- In fase di build il file si riduce a un indice locale di circa 1,6 MB compresso, caricato solo quando serve e poi disponibile offline.
+- `node strumenti/riduci-aifa.mjs`, lanciato a mano, lo riduce a un indice di circa 1,6 MB compresso, salvato nel repository: un guasto del sito AIFA non blocca la pubblicazione. L'app lo scarica alla prima scansione e poi lo usa offline. Va aggiornato almeno a ogni fase.
 - Per veterinari e integratori si usa l'inserimento manuale.
 
 ## 9. Dispensa 3D
@@ -241,7 +241,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 
 ## 17. Stato attuale (26 dicembre 2026)
 
-**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 chiusa con l'ok dell'utente il 26 dicembre 2026, dopo le sue prove su iPhone e Android: pubblicata (commit `9ce1e03`). Fase 4 in progettazione. Progetti approvati in `docs/superpowers/specs/`.**
+**Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 chiusa con l'ok dell'utente il 26 dicembre 2026, dopo le sue prove su iPhone e Android: pubblicata (commit `9ce1e03`). Fase 4: progetto approvato il 26 dicembre 2026, consegna 1 (codici) costruita e non ancora pubblicata. Progetti approvati in `docs/superpowers/specs/`.**
 
 ### Online
 - App e server sono pubblicati su Cloudflare (Worker `armadietto`) dal branch `main`. L'indirizzo `workers.dev` si legge nel pannello di Cloudflare e non è riportato qui, perché il repository è pubblico.
@@ -249,6 +249,11 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Il database D1 è stato creato da solo alla prima pubblicazione, senza aggiungere permessi al token.
 - I due secret sono inseriti in Settings > Runtime variables and secrets > **Production**. La sezione simile delle build non va usata: l'app non la vede.
 - Il controllo della coda parte circa 27 secondi dopo l'inizio di ogni minuto.
+
+### Fase 4, consegna 1
+- Scansione di Data Matrix e bollino, foto del codice come riserva, ricerca nell'elenco AIFA, modulo di conferma.
+- 180 test automatici e 24 percorsi nel browser superati, tipi senza errori. La fotocamera è simulata e i codici sono generati: la lettura di confezioni vere la conferma solo l'utente.
+- La pagina ora permette l'esecuzione di WebAssembly (`wasm-unsafe-eval` in `public/_headers`), necessaria al lettore. Il JavaScript generato al volo resta vietato.
 
 ### Fase 3
 - iPhone, 25 dicembre 2026: prova, dose e secondo avviso arrivati a schermo bloccato, il primo a +28 s. Il secondo avviso si aggiungeva al primo invece di sostituirlo: corretto togliendo il primo, da confermare sul telefono.
@@ -355,7 +360,7 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 5. Fatto: progetto della fase 3 approvato e costruito.
 6. Fatto: fase 3 pubblicata e provata dall'utente su iPhone e Android.
 7. Fatto: fase 3 chiusa. Restano da controllare l'uso normale per almeno due giorni sul primo telefono Android e il tempo di calcolo in Cloudflare con la sola versione nuova.
-8. Preparare il progetto della fase 4 e farlo approvare prima di scrivere codice.
+8. Fatto: progetto della fase 4 approvato, consegna 1 costruita. Con l'ok dell'utente pubblicarla e provarla sui telefoni, poi passare alla consegna 2, le foto.
 9. Proposte da decidere: aggiornamento automatico dell'app, guida alla batteria per Android, pulizia dei resti della fase 1.
 
 ### Riprendere il lavoro da una sessione nuova

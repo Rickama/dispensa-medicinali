@@ -8,7 +8,8 @@ export interface Filtro {
   stato: 'inScadenza' | 'scaduti' | '';
 }
 
-const semplice = (testo: string) => testo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+/** Senza maiuscole e accenti. */
+export const semplice = (testo: string) => testo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 export function filtra(medicinali: Medicinale[], confezioni: Confezione[], filtro: Filtro, oggi: string): Medicinale[] {
   const testo = semplice(filtro.testo);

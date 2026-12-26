@@ -6,6 +6,8 @@ import { componi, type Notifica } from './dominio/testi';
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: { url: string; revision: string | null }[] };
 
 const PREFISSO = 'armadietto-';
+/** Lettore dei codici ed elenco AIFA: li gestisce `src/scansione/file.ts`. */
+const PESANTI = 'armadietto-pesanti';
 const file = self.__WB_MANIFEST;
 const CACHE = PREFISSO + impronta(file.map((f) => f.url + (f.revision ?? '')).join('|'));
 
@@ -37,7 +39,7 @@ self.addEventListener('activate', (evento) => {
   evento.waitUntil(
     (async () => {
       for (const nome of await caches.keys()) {
-        if (nome.startsWith(PREFISSO) && nome !== CACHE) await caches.delete(nome);
+        if (nome.startsWith(PREFISSO) && nome !== CACHE && nome !== PESANTI) await caches.delete(nome);
       }
       await self.clients.claim();
     })(),
