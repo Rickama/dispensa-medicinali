@@ -36,6 +36,8 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
   const finito = useRef(false);
   const [stato, setStato] = useState('Preparo la fotocamera…');
   const [pronto, setPronto] = useState(false);
+  /** Undefined: in preparazione. Null: serve la fotocamera del telefono, e resta così perché il campo della foto non sparisca mentre è aperta. */
+  const [scatto, setScatto] = useState<ImageCapture | null | undefined>();
   const [visibile, setVisibile] = useState(document.visibilityState === 'visible');
 
   const consegna = (dati: DatiCodice) => {
@@ -49,7 +51,10 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
     const cambia = () => setVisibile(document.visibilityState === 'visible');
     document.addEventListener('visibilitychange', cambia);
     void preparaElenco().catch(() => undefined);
-    preparaLettore().then(() => setPronto(true), (errore: unknown) => setStato(errore instanceof TypeError ? 'Per la prima scansione serve la rete. Ora puoi scrivere a mano.' : 'Il lettore dei codici non parte su questo telefono. Puoi scrivere a mano.'));
+    preparaLettore().then(() => setPronto(true), (errore: unknown) => {
+      setScatto(null);
+      setStato(errore instanceof TypeError ? 'Per la prima scansione serve la rete. Ora puoi scrivere a mano.' : 'Il lettore dei codici non parte su questo telefono. Puoi scrivere a mano.');
+    });
     return () => document.removeEventListener('visibilitychange', cambia);
   }, []);
 
@@ -70,6 +75,8 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
         const v = video.current!;
         v.srcObject = flusso;
         await v.play();
+        if (!attiva) return;
+        setScatto((s) => (s === null || !('ImageCapture' in window) ? null : new ImageCapture(traccia)));
         setStato('Inquadra il codice quadrato o il bollino.');
         let precedente = '';
         while (attiva) {
@@ -78,26 +85,27 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
           if (!attiva || lato === 0) continue;
           const lettura = await leggiImmagine(ritaglia(v, (v.videoWidth - lato) / 2, (v.videoHeight - lato) / 2, lato, lato, 1));
           if (!attiva) return;
-          if (lettura === 'inutile') setStato(INUTILE);
+          // Una volta sola, per non coprire gli altri messaggi.
+          if (lettura === 'inutile' && precedente !== 'inutile') setStato(INUTILE);
           // Due letture uguali di fila: un'immagine mossa non deve bastare.
-          const attuale = lettura && lettura !== 'inutile' ? JSON.stringify(lettura) : '';
-          if (attuale && attuale === precedente) return consegna(lettura as DatiCodice);
+          const attuale = lettura === 'inutile' ? lettura : lettura ? JSON.stringify(lettura) : '';
+          if (lettura && lettura !== 'inutile' && attuale === precedente) return consegna(lettura);
           precedente = attuale;
         }
       } catch (errore) {
-        if (attiva) setStato(motivo(errore));
+        if (!attiva) return;
+        setScatto(null);
+        setStato(motivo(errore));
       }
     })();
     return () => {
       attiva = false;
+      setScatto((s) => (s === null ? null : undefined));
       spegni();
     };
   }, [pronto, visibile]);
 
-  const daFoto = async (campo: HTMLInputElement) => {
-    const file = campo.files?.[0];
-    campo.value = '';
-    if (!file) return;
+  const daFoto = async (file: Blob) => {
     setStato('Leggo la foto…');
     try {
       await preparaLettore();
@@ -112,13 +120,37 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
     }
   };
 
+  /** Aprire la fotocamera del telefono può far chiudere l'app su Android ("Memoria insufficiente"): se possibile si scatta da qui. */
+  const scatta = async (da: ImageCapture) => {
+    setStato('Scatto la foto…');
+    let foto: Blob;
+    try {
+      foto = await da.takePhoto();
+    } catch {
+      setScatto(null);
+      return setStato('La foto non riesce. Tocca di nuovo per usare la fotocamera del telefono.');
+    }
+    await daFoto(foto);
+  };
+
   return (
-    <dialog ref={finestra} class="scansione" aria-label="Scansiona una confezione" onCancel={(e) => { e.preventDefault(); chiudi(); }}>
+    <dialog ref={finestra} class="scansione" aria-label="Scansiona una confezione" onCancel={(e) => {
+      // Arriva qui anche l'annullamento della foto, che non deve chiudere la finestra.
+      if (e.target !== e.currentTarget) return;
+      e.preventDefault();
+      chiudi();
+    }}>
       <div class="inquadratura"><video ref={video} muted playsInline aria-hidden="true" /></div>
       <p role="status">{stato}</p>
-      <label class="pulsante">Fotografa il codice
-        <input type="file" accept="image/*" capture="environment" onChange={(e) => void daFoto(e.currentTarget)} />
-      </label>
+      {scatto !== null ? <button key="scatta" type="button" disabled={!scatto} onClick={() => scatto && void scatta(scatto)}>Fotografa il codice</button> : (
+        <label key="telefono" class="pulsante">Fotografa il codice
+          <input type="file" accept="image/*" capture="environment" onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (file) void daFoto(file);
+          }} />
+        </label>
+      )}
       <button type="button" class="secondario" onClick={aMano}>Scrivi a mano</button>
       <button type="button" class="secondario" onClick={chiudi}>Chiudi</button>
     </dialog>

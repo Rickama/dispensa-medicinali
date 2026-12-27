@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtra, type Filtro } from '../../src/dominio/inventario';
+import { filtra, type Filtro, stessoLotto } from '../../src/dominio/inventario';
 import type { Medicinale } from '../../src/dominio/tipi';
 import { confezione } from './esempi';
 
@@ -26,4 +26,21 @@ describe('filtri dell’inventario', () => {
     expect(cerca({ stato: 'inScadenza' })).toEqual(['b']);
   });
   it('combina i filtri', () => expect(cerca({ stato: 'scaduti', categoria: 'integratore' })).toEqual([]));
+});
+
+describe('confezione già presente', () => {
+  const lotti = [
+    confezione('1', '2028-03-31', 1000, { medicinale: 'a', lotto: 'ab12' }), confezione('2', '2028-03-31', 1000, { medicinale: 'b', lotto: 'ZZ' }),
+    confezione('3', '2028-03-31', 1000, { medicinale: 'c', lotto: 'AB12', rimossa: true }), confezione('4', '2029-03-31', 1000, { medicinale: 'c', lotto: 'AB12' }),
+  ];
+  const presenti = (scadenza: string, lotto: string) => stessoLotto(lotti, { scadenza, lotto, aic: '' }).map((c) => c.id);
+  it('confronta lotto e mese di scadenza, senza badare a maiuscole e spazi', () => {
+    expect(presenti('2028-03-31', ' AB12 ')).toEqual(['1']);
+    // A mano si può scrivere solo il mese: il giorno può differire.
+    expect(presenti('2028-03-15', 'AB12')).toEqual(['1']);
+  });
+  it('senza lotto o senza scadenza non riconosce nulla', () => {
+    expect(presenti('2028-03-31', '')).toEqual([]);
+    expect(presenti('', 'AB12')).toEqual([]);
+  });
 });

@@ -120,6 +120,8 @@ test('riconosce il medicinale già presente e non confonde un altro dosaggio', a
   await premi(page, 'Scansiona');
   await daFoto(page, await disegna('DataMatrix', DATA_MATRIX, 'gs1'));
   await expect(page.getByLabel('Aggiungi a').locator('option:checked')).toContainText('MEDICINALE X (10 MG');
+  await expect(page.getByText(/^Già nel tuo inventario: MEDICINALE X, 1 confezione/)).toBeVisible();
+  await expect(page.getByText(/stesso lotto/)).toHaveCount(0);
   await expect(page.getByLabel('Nome', { exact: true })).toHaveCount(0);
   await page.getByLabel('Quantità (compresse)').fill('30');
   await premi(page, 'Salva');
@@ -187,4 +189,56 @@ test('senza rete funziona solo dopo la prima volta', async ({ page, context }) =
   await premi(page, 'Scansiona');
   await daFoto(page, await disegna('DataMatrix', DATA_MATRIX, 'gs1'));
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
+});
+
+test('senza codice AIC riconosce la stessa scatola da lotto e scadenza', async ({ page, context }) => {
+  await fotocamera(context);
+  await page.goto('/#/inventario');
+  const codice = await disegna('DataMatrix', '(01)08012345678901(17)280331(10)AB12(21)XYZ9', 'gs1');
+  await premi(page, 'Scansiona');
+  await daFoto(page, codice);
+  await page.getByLabel('Nome', { exact: true }).fill('Scritto a mano');
+  await page.getByLabel('Categoria').selectOption('farmaco');
+  await page.getByLabel('Unità', { exact: true }).selectOption('compresse');
+  await page.getByLabel(/^Quantità/).fill('10');
+  await premi(page, 'Salva');
+  await expect(confezioni(page)).toHaveCount(1);
+
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await daFoto(page, codice);
+  await expect(page.getByText(/Hai già una confezione di Scritto a mano con lo stesso lotto e la stessa scadenza/)).toBeVisible();
+  // Il lotto non è una prova certa: la scelta resta all'utente.
+  await expect(page.getByLabel('Aggiungi a')).toHaveValue('');
+  await premi(page, 'Annulla');
+  await page.getByRole('link', { name: 'Scritto a mano' }).click();
+  await expect(confezioni(page)).toHaveCount(1);
+});
+
+test('con la fotocamera accesa la foto si scatta senza uscire dall’app', async ({ page, context }) => {
+  await fotocamera(context, await disegna('EAN13', '801234567890'));
+  const scatto = Buffer.from(await (await disegna('DataMatrix', DATA_MATRIX, 'gs1')).arrayBuffer()).toString('base64');
+  await context.addInitScript((png) => {
+    let volte = 0;
+    ImageCapture.prototype.takePhoto = async () => {
+      if (volte++ === 0) throw new DOMException('occupata', 'UnknownError');
+      return new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' });
+    };
+  }, scatto);
+  await page.goto('/#/inventario');
+  // Alla prima il telefono non scatta: resta la sua fotocamera.
+  await premi(page, 'Scansiona');
+  await premi(page, 'Fotografa il codice');
+  await expect(page.getByText(/La foto non riesce/)).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(1);
+  // Rinunciare alla foto non chiude la scansione.
+  await page.locator('input[type=file]').dispatchEvent('cancel', { bubbles: true });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await premi(page, 'Chiudi');
+  await premi(page, 'Scansiona');
+  await expect(page.getByRole('button', { name: 'Fotografa il codice' })).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await premi(page, 'Fotografa il codice');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
+  expect(await accese(page)).toBe(0);
 });

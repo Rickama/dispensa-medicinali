@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { salvaInsieme } from '../dati/archivio';
 import { simili, type VoceAifa } from '../dominio/aifa';
 import { aicValido, type DatiCodice } from '../dominio/codici';
+import { stessoLotto } from '../dominio/inventario';
 import { dataDi } from '../dominio/tempo';
 import type { Medicinale } from '../dominio/tipi';
 import { cercaNellElenco } from '../scansione/file';
@@ -50,9 +51,13 @@ function Conferma({ trovato: { codice, voce, nota }, medicinale, chiudi }: { tro
   const { dati, adesso, avvisa, esegui } = useApp();
   useLayoutEffect(() => scrollTo(0, 0), []);
   const conAic = codice.aic ? dati.medicinali.find((m) => m.aic === codice.aic) : undefined;
-  const parenti = voce ? simili(dati.medicinali.filter((m) => !m.archiviato), voce.nome) : [];
+  const attivi = dati.medicinali.filter((m) => !m.archiviato);
+  const uguali = stessoLotto(dati.confezioni, codice);
+  const conLotto = attivi.filter((m) => uguali.some((c) => c.medicinale === m.id));
+  const quante = dati.confezioni.filter((c) => c.medicinale === conAic?.id && !c.rimossa).length;
+  const parenti = [...new Set([...conLotto, ...(voce ? simili(attivi, voce.nome) : [])])];
   // Senza una corrispondenza certa, e con medicinali presenti che potrebbero essere lo stesso, sceglie l'utente.
-  const incerto = parenti.length > 0 || (!voce && dati.medicinali.some((m) => !m.archiviato));
+  const incerto = parenti.length > 0 || (!voce && attivi.length > 0);
   const [scelta, setScelta] = useState((medicinale ?? conAic)?.id ?? (incerto ? '' : NUOVO));
   const [stesso, setStesso] = useState(false);
   const esistente = dati.medicinali.find((m) => m.id === scelta);
@@ -91,6 +96,8 @@ function Conferma({ trovato: { codice, voce, nota }, medicinale, chiudi }: { tro
       <header><h1>Controlla e salva</h1></header>
       <section>
         {voce && <p>Letto dal codice: <strong>{voce.nome}</strong>, {voce.descrizione}</p>}
+        {conAic && <p><strong>Già nel tuo inventario: {conAic.nome}</strong>, {quante === 1 ? '1 confezione' : `${quante} confezioni`}. Salvando ne aggiungi un'altra.</p>}
+        {conLotto.length > 0 && <p class="attenzione">! Hai già una confezione di {conLotto.map((m) => m.nome).join(', ')} con lo stesso lotto e la stessa scadenza. Se è la stessa scatola tocca Annulla.</p>}
         {nota && <p class="nota">{nota}</p>}
         <p class="nota">Confronta ogni dato con la scatola. Finché non tocchi Salva non viene registrato nulla.</p>
       </section>

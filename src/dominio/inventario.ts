@@ -1,3 +1,4 @@
+import type { DatiCodice } from './codici';
 import { statoScadenza } from './scorte';
 import type { Categoria, Confezione, Medicinale } from './tipi';
 
@@ -10,6 +11,13 @@ export interface Filtro {
 
 /** Senza maiuscole e accenti. */
 export const semplice = (testo: string) => testo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+/** Forse la stessa scatola: è un indizio per chi salva, non una prova. A mano si può scrivere solo il mese, quindi il giorno non conta. */
+export function stessoLotto(confezioni: Confezione[], { scadenza, lotto }: DatiCodice): Confezione[] {
+  const cercato = semplice(lotto);
+  if (!cercato || !scadenza) return [];
+  return confezioni.filter((c) => !c.rimossa && semplice(c.lotto) === cercato && c.scadenza.slice(0, 7) === scadenza.slice(0, 7));
+}
 
 export function filtra(medicinali: Medicinale[], confezioni: Confezione[], filtro: Filtro, oggi: string): Medicinale[] {
   const testo = semplice(filtro.testo);

@@ -139,6 +139,8 @@ Sul server (Cloudflare D1): iscrizione push, identificativi casuali, orari in UT
 ### Codici
 - Safari su iOS non supporta BarcodeDetector: si usa `zxing-wasm`.
 - GS1 Data Matrix: prodotto, lotto, scadenza e codice AIC (campo 716, 9 cifre) se presente. Il giorno di scadenza "00" vale la fine del mese. Se la struttura non torna si scarta tutto. Il testo ufficiale del decreto del 6 marzo 2025 non è stato letto: la conferma viene dalle confezioni vere.
+- Confezione già presente: con il codice AIC l'app riconosce il medicinale; senza, segnala solo una confezione con lo stesso lotto e lo stesso mese di scadenza, e sceglie l'utente.
+- La foto del codice si scatta dentro l'app, se il browser lo permette. Aprire la fotocamera del telefono può far chiudere Chrome su Android, con il messaggio "Memoria insufficiente" (visto il 27 dicembre 2026).
 - Vecchio bollino: codice a barre Code 32. Da qui si ricava il codice AIC, mentre la scadenza va presa da foto o a mano.
 - Il bollino è ammesso sui nuovi lotti fino all'8 febbraio 2027, e quelle confezioni restano in vendita fino a scadenza. Entrambi i codici servono a lungo.
 
@@ -254,6 +256,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Scansione di Data Matrix e bollino, foto del codice come riserva, ricerca nell'elenco AIFA, modulo di conferma.
 - 180 test automatici e 24 percorsi nel browser superati, tipi senza errori. La fotocamera è simulata e i codici sono generati: la lettura di confezioni vere la conferma solo l'utente.
 - La pagina ora permette l'esecuzione di WebAssembly (`wasm-unsafe-eval` in `public/_headers`), necessaria al lettore. Il JavaScript generato al volo resta vietato.
+- Prime prove del 27 dicembre 2026. iPhone: scadenza letta, ma la stessa scatola riscansionata non risultava già presente. Samsung: messaggio di Chrome "Memoria insufficiente" e ritorno a Inventario. Correzioni pronte, da pubblicare e provare: avviso esplicito se il medicinale o il lotto è già presente, foto scattata dentro l'app, annullare la foto non chiude più la scansione. 182 test e 26 percorsi nel browser superati.
 
 ### Fase 3
 - iPhone, 25 dicembre 2026: prova, dose e secondo avviso arrivati a schermo bloccato, il primo a +28 s. Il secondo avviso si aggiungeva al primo invece di sostituirlo: corretto togliendo il primo, da confermare sul telefono.
