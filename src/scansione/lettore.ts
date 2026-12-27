@@ -8,7 +8,8 @@ export type Lettura = DatiCodice | 'inutile' | null;
 export const prepara = (wasmBinary: ArrayBuffer): Promise<unknown> => prepareZXingModule({ overrides: { wasmBinary }, fireImmediately: true });
 
 export async function leggiImmagine(immagine: ImageData | Blob): Promise<Lettura> {
-  const trovati = await readBarcodes(immagine, { formats: ['DataMatrix', 'Code32', 'EAN13'], textMode: 'Plain', maxNumberOfSymbols: 4 });
+  // `tryDenoise` unisce i puntini staccati con cui sono stampati molti codici: senza, più la foto è nitida meno si legge.
+  const trovati = await readBarcodes(immagine, { formats: ['DataMatrix', 'Code32', 'EAN13'], textMode: 'Plain', maxNumberOfSymbols: 4, tryDenoise: true });
   const validi = trovati.filter((c) => c.isValid);
   for (const c of validi) if (c.format === 'DataMatrix' && c.contentType === 'GS1') {
     const dati = leggiGs1(c.text);

@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { DATA_MATRIX, disegna } from '../scansione/immagini';
+import { comeFile, DATA_MATRIX, disegna, disegnaPuntini } from '../scansione/immagini';
 
 const ADESSO = new Date('2026-12-25T12:00:00+01:00');
 /** Elenco finto: stesso formato di quello vero, con dati inventati. */
@@ -241,4 +241,20 @@ test('con la fotocamera accesa la foto si scatta senza uscire dall’app', async
   await premi(page, 'Fotografa il codice');
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
   expect(await accese(page)).toBe(0);
+});
+
+// A questa misura il codice si legge solo rimpicciolendolo.
+test('legge un codice a puntini staccati, inquadrato', async ({ page, context }) => {
+  await fotocamera(context, comeFile(await disegnaPuntini(DATA_MATRIX, 10)));
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
+});
+
+test('legge un codice a puntini staccati, fotografato', async ({ page, context }) => {
+  await fotocamera(context);
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await daFoto(page, comeFile(await disegnaPuntini(DATA_MATRIX, 10)));
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
 });

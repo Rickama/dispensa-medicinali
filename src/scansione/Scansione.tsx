@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { DatiCodice } from '../dominio/codici';
 import { preparaElenco, preparaLettore } from './file';
-import { leggiImmagine } from './lettore';
+import { leggiImmagine, type Lettura } from './lettore';
 
 const PAUSA = 120;
 /** Oltre questa misura la foto rallenta la lettura senza migliorarla. */
 const LATO_FOTO = 2400;
+/** Certi codici a puntini si leggono solo un po' rimpiccioliti: provarle entrambe rende più di ogni altra combinazione misurata. */
+const SCALE = [1, 0.7];
 const INUTILE = 'Questo codice non contiene dati del medicinale. Cerca quello quadrato o il bollino.';
 
 const attesa = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -79,18 +81,18 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
         setScatto((s) => (s === null || !('ImageCapture' in window) ? null : new ImageCapture(traccia)));
         setStato('Inquadra il codice quadrato o il bollino.');
         let precedente = '';
-        while (attiva) {
+        for (let giro = 0; attiva; giro++) {
           await attesa(PAUSA);
           const lato = Math.min(v.videoWidth, v.videoHeight);
           if (!attiva || lato === 0) continue;
-          const lettura = await leggiImmagine(ritaglia(v, (v.videoWidth - lato) / 2, (v.videoHeight - lato) / 2, lato, lato, 1));
+          const lettura = await leggiImmagine(ritaglia(v, (v.videoWidth - lato) / 2, (v.videoHeight - lato) / 2, lato, lato, SCALE[giro % SCALE.length]!));
           if (!attiva) return;
           // Una volta sola, per non coprire gli altri messaggi.
           if (lettura === 'inutile' && precedente !== 'inutile') setStato(INUTILE);
-          // Due letture uguali di fila: un'immagine mossa non deve bastare.
+          // Servono due letture uguali: un'immagine mossa non deve bastare. Quelle a vuoto in mezzo non contano.
           const attuale = lettura === 'inutile' ? lettura : lettura ? JSON.stringify(lettura) : '';
           if (lettura && lettura !== 'inutile' && attuale === precedente) return consegna(lettura);
-          precedente = attuale;
+          if (attuale) precedente = attuale;
         }
       } catch (errore) {
         if (!attiva) return;
@@ -111,7 +113,8 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
       await preparaLettore();
       const foto = await createImageBitmap(file);
       const scala = Math.min(1, LATO_FOTO / Math.max(foto.width, foto.height));
-      const lettura = await leggiImmagine(ritaglia(foto, 0, 0, foto.width, foto.height, scala));
+      let lettura: Lettura = null;
+      for (const s of SCALE) lettura ??= await leggiImmagine(ritaglia(foto, 0, 0, foto.width, foto.height, scala * s));
       foto.close();
       if (lettura && lettura !== 'inutile') return consegna(lettura);
       setStato(lettura === 'inutile' ? INUTILE : 'Nessun codice leggibile nella foto. Avvicinati, con più luce e senza riflessi.');
