@@ -19,10 +19,10 @@ test.beforeEach(async ({ page, context }) => {
 const premi = (page: Page, nome: string) => page.getByRole('button', { name: nome, exact: true }).click();
 const foto = async (immagine: Blob) => ({ name: 'codice.png', mimeType: 'image/png', buffer: Buffer.from(await immagine.arrayBuffer()) });
 
-/** Una fotocamera che inquadra l'immagine data. Senza immagine, il permesso è negato. */
-async function fotocamera(context: BrowserContext, immagine?: Blob) {
+/** Una fotocamera che inquadra l'immagine data. Senza immagine, il permesso è negato. Con `fuoco`, l'immagine è nitida solo a quella distanza. */
+async function fotocamera(context: BrowserContext, immagine?: Blob, fuoco?: number) {
   const dati = immagine && Buffer.from(await immagine.arrayBuffer()).toString('base64');
-  await context.addInitScript((png) => {
+  await context.addInitScript(({ png, fuoco }) => {
     const conta = window as unknown as { accese: number };
     conta.accese = 0;
     navigator.mediaDevices.getUserMedia = async () => {
@@ -33,21 +33,26 @@ async function fotocamera(context: BrowserContext, immagine?: Blob) {
       const tela = document.createElement('canvas');
       [tela.width, tela.height] = [1280, 720];
       const disegno = tela.getContext('2d')!;
+      let distanza: number | undefined;
       const dipingi = () => {
         disegno.fillStyle = '#fff';
         disegno.fillRect(0, 0, 1280, 720);
-        disegno.drawImage(img, 640 - img.width / 2, 360 - img.height / 2);
+        if (distanza === fuoco) disegno.drawImage(img, 640 - img.width / 2, 360 - img.height / 2);
       };
       dipingi();
       const orologio = setInterval(dipingi, 50);
       const flusso = tela.captureStream(20);
       const traccia = flusso.getVideoTracks()[0]!;
       const ferma = traccia.stop.bind(traccia);
+      if (fuoco) {
+        traccia.getCapabilities = () => ({ focusMode: ['manual', 'continuous'], focusDistance: { min: 0.12, max: 5 } }) as MediaTrackCapabilities;
+        traccia.applyConstraints = async (c) => { distanza = (c?.advanced as { focusDistance?: number }[]).find((x) => x.focusDistance)?.focusDistance; };
+      }
       conta.accese++;
       traccia.stop = () => { clearInterval(orologio); conta.accese--; ferma(); };
       return flusso;
     };
-  }, dati);
+  }, { png: dati, fuoco });
 }
 const accese = (page: Page) => page.evaluate(() => (window as unknown as { accese: number }).accese);
 
@@ -256,5 +261,32 @@ test('legge un codice a puntini staccati, fotografato', async ({ page, context }
   await page.goto('/#/inventario');
   await premi(page, 'Scansiona');
   await daFoto(page, comeFile(await disegnaPuntini(DATA_MATRIX, 10)));
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
+});
+
+test('se la fotocamera non mette a fuoco prova da sola altre distanze', async ({ page, context }) => {
+  await fotocamera(context, await disegna('DataMatrix', DATA_MATRIX, 'gs1'), 0.17);
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X', { timeout: 15_000 });
+  expect(await accese(page)).toBe(0);
+});
+
+test('dopo una foto non riuscita si può scegliere una foto già fatta', async ({ page, context }) => {
+  await fotocamera(context, await disegna('EAN13', '801234567890'), 99);
+  await context.addInitScript(() => {
+    ImageCapture.prototype.takePhoto = () => new Promise((fatto) => {
+      const tela = document.createElement('canvas');
+      tela.getContext('2d')!.fillRect(0, 0, 10, 10);
+      tela.toBlob((b) => fatto(b!));
+    });
+  });
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await expect(page.getByLabel('Scegli una foto già fatta')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fotografa il codice' }).click();
+  await expect(page.getByText(/Nessun codice leggibile/)).toBeVisible();
+  await expect(page.getByText(/^Dati tecnici: /)).toContainText('foto 300×150');
+  await page.getByLabel('Scegli una foto già fatta').setInputFiles(await foto(await disegna('DataMatrix', DATA_MATRIX, 'gs1')));
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
 });
