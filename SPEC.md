@@ -241,7 +241,7 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Un backup esportato e reimportato restituisce gli stessi dati.
 - L'utente ha confermato sul suo iPhone notifiche, scansione e fluidità del 3D. Queste prove le fa solo l'utente: non vanno dichiarate superate al suo posto.
 
-## 17. Stato attuale (26 dicembre 2026)
+## 17. Stato attuale (30 dicembre 2026)
 
 **Fase 1 chiusa con l'ok dell'utente il 25 dicembre 2026. Fase 2 chiusa con l'ok dell'utente il 25 dicembre 2026, dopo le sue prove sul telefono: entrambe le consegne sono pubblicate (commit `9ccd0fd`). Fase 3 chiusa con l'ok dell'utente il 26 dicembre 2026, dopo le sue prove su iPhone e Android: pubblicata (commit `9ce1e03`). Fase 4: progetto approvato il 26 dicembre 2026, consegna 1 (codici) pubblicata lo stesso giorno (commit `f43a4ac`) e da provare sui telefoni. Progetti approvati in `docs/superpowers/specs/`.**
 
@@ -259,7 +259,8 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Prime prove del 27 dicembre 2026. iPhone: scadenza letta, ma la stessa scatola riscansionata non risultava già presente. Samsung: messaggio di Chrome "Memoria insufficiente" e ritorno a Inventario. Correzioni pubblicate lo stesso giorno (commit `5f63296`): avviso esplicito se il medicinale o il lotto è già presente, foto scattata dentro l'app, annullare la foto non chiude più la scansione. 182 test e 26 percorsi nel browser superati.
 - Seconde prove del 27 dicembre 2026. iPhone: medicinale già presente segnalato, medicinale nuovo trovato nell'elenco, prodotto veterinario con la sola scadenza, come previsto. Samsung: la stessa scatola letta dall'iPhone non viene letta, né inquadrata né fotografata.
 - Causa probabile, riprodotta solo con immagini generate: codice stampato a puntini staccati, che più è nitido meno si legge. Correzione pubblicata lo stesso giorno (commit `de951e4`): opzione `tryDenoise` e lettura a dimensione piena e al 70%. Nelle simulazioni con i puntini la sola lettura di prima riusciva in 38 inquadrature su 72; quella nuova, su una serie simile, in 61 su 64. 184 test e 28 percorsi nel browser superati.
-- Terza segnalazione dal Samsung: immagine sfocata o mossa, codice non leggibile nemmeno dallo screenshot. Chrome su Android usa già il fuoco automatico continuo. Correzione pronta, da pubblicare e provare: punto di fuoco al centro, distanze di fuoco da 10 a 30 cm provate in sequenza se non legge, scelta di una foto già fatta e riga "Dati tecnici" dopo una foto non riuscita. 184 test e 30 percorsi nel browser superati, con fotocamera simulata. È il terzo tentativo sul Samsung: se non basta, ci si ferma e si decide con l'utente.
+- Terza segnalazione dal Samsung: immagine sfocata o mossa, codice non leggibile nemmeno dallo screenshot. Chrome su Android usa già il fuoco automatico continuo. Correzione pubblicata il 28 dicembre 2026 (commit `a7ebdd2`): punto di fuoco al centro, distanze di fuoco da 10 a 30 cm provate in sequenza se non legge, scelta di una foto già fatta e riga "Dati tecnici" dopo una foto non riuscita. 184 test e 30 percorsi nel browser superati, con fotocamera simulata.
+- 30 dicembre 2026: l'utente conferma che la scansione funziona su S26 e iPhone, con medicinali per persone e veterinari. Esito riferito a voce. Non ancora riferiti: S21, vecchio bollino, scansione in modalità aereo.
 
 ### Fase 3
 - iPhone, 25 dicembre 2026: prova, dose e secondo avviso arrivati a schermo bloccato, il primo a +28 s. Il secondo avviso si aggiungeva al primo invece di sostituirlo: corretto togliendo il primo, da confermare sul telefono.
@@ -366,7 +367,7 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 5. Fatto: progetto della fase 3 approvato e costruito.
 6. Fatto: fase 3 pubblicata e provata dall'utente su iPhone e Android.
 7. Fatto: fase 3 chiusa. Restano da controllare l'uso normale per almeno due giorni sul primo telefono Android e il tempo di calcolo in Cloudflare con la sola versione nuova.
-8. Fatto: progetto della fase 4 approvato, consegna 1 costruita. Con l'ok dell'utente pubblicarla e provarla sui telefoni, poi passare alla consegna 2, le foto.
+8. Fatto: progetto della fase 4 approvato, consegna 1 pubblicata e provata dall'utente su iPhone e S26. Con il suo ok passare alla consegna 2, le foto.
 9. Proposte da decidere: aggiornamento automatico dell'app, guida alla batteria per Android, pulizia dei resti della fase 1.
 
 ### Riprendere il lavoro da una sessione nuova
