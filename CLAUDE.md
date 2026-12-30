@@ -4,7 +4,7 @@ Web app (PWA) in italiano, a uso familiare, per iPhone e Android: ricorda le ter
 
 I dettagli sono in `SPEC.md`: leggi la sezione che ti serve prima di lavorare su una funzione.
 
-**Fase attuale: 4, scansione e foto (consegna 1, codici: pubblicata e provata su iPhone e S26; consegna 2, foto: costruita, da pubblicare e provare)**
+**Fase attuale: 4, scansione e foto (consegna 1, codici: pubblicata e provata su iPhone e S26; consegna 2, foto: pubblicata, da provare sui telefoni)**
 
 Stato, esiti delle prove, problemi aperti e prossimi passi: `SPEC.md`, sezioni 17-20.
 
