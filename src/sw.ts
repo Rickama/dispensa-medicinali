@@ -6,7 +6,7 @@ import { componi, type Notifica } from './dominio/testi';
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: { url: string; revision: string | null }[] };
 
 const PREFISSO = 'armadietto-';
-/** Lettore dei codici ed elenco AIFA: li gestisce `src/scansione/file.ts`. */
+/** Lettori di codici e scritte, elenco AIFA: li gestisce `src/scansione/file.ts`. */
 const PESANTI = 'armadietto-pesanti';
 const file = self.__WB_MANIFEST;
 const CACHE = PREFISSO + impronta(file.map((f) => f.url + (f.revision ?? '')).join('|'));
@@ -56,7 +56,8 @@ self.addEventListener('fetch', (evento) => {
         evento.request.mode === 'navigate'
           ? await cache.match(url.pathname === '/chiavi' ? CHIAVI : PAGINA)
           : await cache.match(evento.request);
-      return salvata ?? fetch(evento.request);
+      // La libreria che legge le scritte chiede da sola i suoi file.
+      return salvata ?? (await caches.match(evento.request, { cacheName: PESANTI })) ?? fetch(evento.request);
     })(),
   );
 });

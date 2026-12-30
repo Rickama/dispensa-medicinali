@@ -2,6 +2,7 @@ import type { TargetedEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { DatiCodice } from '../dominio/codici';
 import { preparaElenco, preparaLettore } from './file';
+import { apriFotocamera, attesa, distanze, motivo, type Ottica, regola, ritaglia } from './fotocamera';
 import { leggiImmagine, type Lettura } from './lettore';
 
 const PAUSA = 120;
@@ -11,61 +12,14 @@ const LATO_FOTO = 2400;
 const SCALE = [1, 0.7];
 const INUTILE = 'Questo codice non contiene dati del medicinale. Cerca quello quadrato o il bollino.';
 
-/** Metri. Undefined: fuoco automatico. */
-const DISTANZE = [undefined, undefined, 0.13, 0.17, 0.22, 0.3, 0.1];
 /** Letture a vuoto prima di cambiare distanza: circa un secondo e mezzo. */
 const GIRI = 8;
-
-/** Ciò che i tipi del browser non descrivono ancora. */
-interface Ottica {
-  zoom?: { max: number };
-  focusMode?: string[];
-  focusDistance?: { min: number; max: number };
-}
-
-/**
- * Su alcuni Android il fuoco automatico non aggancia il codice: si mira al centro e, se serve, si impone la distanza.
- * Ogni richiesta sostituisce la precedente, quindi le contiene tutte.
- */
-function regola(traccia: MediaStreamTrack, distanza?: number): Promise<void> {
-  const { zoom, focusMode } = (traccia.getCapabilities?.() ?? {}) as Ottica;
-  const richieste: object[] = [];
-  // Un ingrandimento leggero permette di stare più lontani: da vicino molte fotocamere non mettono a fuoco.
-  if (zoom && zoom.max >= 2) richieste.push({ zoom: 2 });
-  if (focusMode?.includes('manual')) {
-    richieste.push({ pointsOfInterest: [{ x: 0.5, y: 0.5 }] }, distanza ? { focusMode: 'manual', focusDistance: distanza } : { focusMode: 'continuous' });
-  }
-  return richieste.length > 0 ? traccia.applyConstraints({ advanced: richieste as MediaTrackConstraintSet[] }).catch(() => undefined) : Promise.resolve();
-}
-
-function distanze(traccia: MediaStreamTrack): (number | undefined)[] {
-  const { focusMode, focusDistance: d } = (traccia.getCapabilities?.() ?? {}) as Ottica;
-  return focusMode?.includes('manual') && d ? DISTANZE.filter((x) => !x || (!(x < d.min) && !(x > d.max))) : [undefined];
-}
 
 /** Per capire da uno screenshot perché una fotocamera non legge. */
 function tecnici(traccia: MediaStreamTrack, foto: string): string {
   const { focusMode, focusDistance: d } = (traccia.getCapabilities?.() ?? {}) as Ottica;
   const ora = traccia.getSettings() as MediaTrackSettings & { zoom?: number; focusMode?: string; focusDistance?: number };
   return [traccia.label, `video ${ora.width}×${ora.height}`, `foto ${foto}`, `zoom ${ora.zoom ?? '-'}`, `fuoco ${ora.focusMode ?? '-'} ${ora.focusDistance ?? ''}`, `possibili ${focusMode?.join('/') ?? '-'} ${d ? `${d.min}-${d.max}` : ''}`].join(', ');
-}
-
-const attesa = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function ritaglia(sorgente: CanvasImageSource, x: number, y: number, l: number, a: number, scala: number): ImageData {
-  const tela = document.createElement('canvas');
-  tela.width = Math.round(l * scala);
-  tela.height = Math.round(a * scala);
-  const disegno = tela.getContext('2d', { willReadFrequently: true })!;
-  disegno.drawImage(sorgente, x, y, l, a, 0, 0, tela.width, tela.height);
-  return disegno.getImageData(0, 0, tela.width, tela.height);
-}
-
-function motivo(errore: unknown): string {
-  const nome = errore instanceof DOMException ? errore.name : '';
-  if (nome === 'NotAllowedError') return 'La fotocamera non è permessa. Puoi permetterla nelle impostazioni del telefono, oppure fotografare il codice.';
-  if (nome === 'NotFoundError' || !navigator.mediaDevices) return 'Fotocamera non trovata. Puoi fotografare il codice o scrivere a mano.';
-  return 'La fotocamera non parte. Puoi fotografare il codice o scrivere a mano.';
 }
 
 /**
@@ -111,7 +65,7 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
     const spegni = () => flusso?.getTracks().forEach((t) => t.stop());
     void (async () => {
       try {
-        flusso = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        flusso = await apriFotocamera();
         if (!attiva) return spegni();
         const traccia = flusso.getVideoTracks()[0]!;
         await regola(traccia);
@@ -141,7 +95,7 @@ export function Scansione({ letto, aMano, chiudi }: { letto: (dati: DatiCodice) 
       } catch (errore) {
         if (!attiva) return;
         setScatto(null);
-        setStato(motivo(errore));
+        setStato(motivo(errore, 'il codice'));
       }
     })();
     return () => {

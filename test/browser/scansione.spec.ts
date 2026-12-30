@@ -290,3 +290,112 @@ test('dopo una foto non riuscita si può scegliere una foto già fatta', async (
   await page.getByLabel('Scegli una foto già fatta').setInputFiles(await foto(await disegna('DataMatrix', DATA_MATRIX, 'gs1')));
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
 });
+
+/** Righe di testo stampate su cartone, da mettere davanti alla fotocamera. */
+async function scritta(page: Page, ...righe: string[]): Promise<Blob> {
+  const png = await page.evaluate((righe) => {
+    const tela = document.createElement('canvas');
+    [tela.width, tela.height] = [700, 230];
+    const d = tela.getContext('2d')!;
+    d.fillStyle = '#e4e2da';
+    d.fillRect(0, 0, 700, 230);
+    d.fillStyle = '#222';
+    d.font = '52px Arial, sans-serif';
+    righe.forEach((r, i) => d.fillText(r, 60, 95 + i * 80));
+    return tela.toDataURL().split(',')[1]!;
+  }, righe);
+  return new Blob([Buffer.from(png, 'base64')], { type: 'image/png' });
+}
+const LENTO = { timeout: 15_000 };
+
+test('fotografa la scadenza, poi si controlla e si salva', async ({ page, context }) => {
+  await fotocamera(context, await scritta(page, 'Lotto AB1234', 'Scad. 03/2028'));
+  const problemi: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:8799') && !/^(data|blob):/.test(r.url())) problemi.push(r.url()); });
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) problemi.push(m.text()); });
+  await page.goto('/#/medicinale/nuovo');
+  await page.getByLabel('Nome', { exact: true }).fill('Scritto a mano');
+  await page.getByLabel('Categoria').selectOption('farmaco');
+  await page.getByLabel('Unità', { exact: true }).selectOption('compresse');
+  await premi(page, 'Salva medicinale');
+  await premi(page, 'Aggiungi confezione');
+  await premi(page, 'Fotografa la scadenza');
+  await expect(page.getByRole('button', { name: 'Leggi', exact: true })).toBeEnabled(LENTO);
+  await premi(page, 'Leggi');
+  await expect(page.getByLabel('Scadenza (mese e anno)')).toHaveValue('2028-03', LENTO);
+  await expect(page.getByText('Letto dalla foto: controlla.')).toBeVisible();
+  expect(await accese(page)).toBe(0);
+  await expect(confezioni(page)).toHaveCount(0);
+  // Una correzione a mano toglie la nota.
+  await page.getByLabel('Scadenza (mese e anno)').fill('2028-04');
+  await expect(page.getByText('Letto dalla foto: controlla.')).toHaveCount(0);
+  await page.getByLabel(/^Quantità/).fill('10');
+  await page.getByRole('button', { name: /^Salva/ }).last().click();
+  await expect(page.getByText(/^Scade il 30\/04\/2028/)).toBeVisible();
+  expect(problemi).toEqual([]);
+});
+
+test('con due date, o con una già passata, sceglie l’utente', async ({ page, context }) => {
+  await fotocamera(context);
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await daFoto(page, await disegna('Code32', '01234567'));
+  await premi(page, 'Fotografa la scadenza');
+  const campo = page.getByLabel('Fotografa la scritta');
+  await expect(campo).toBeEnabled(LENTO);
+  await campo.setInputFiles(await foto(await scritta(page, 'Prod. 05/2025', 'Scad. 31/05/2028')));
+  await expect(page.getByRole('button', { name: '05/2025, già passata' })).toBeVisible(LENTO);
+  await expect(page.getByLabel(/^Scadenza \(/)).toHaveValue('');
+  // Rinunciare a un'altra foto non chiude la finestra.
+  await campo.dispatchEvent('cancel', { bubbles: true });
+  await premi(page, '31/05/2028');
+  await expect(page.getByLabel('Scadenza (giorno)')).toHaveValue('2028-05-31');
+  await expect(page.getByText('Letto dalla foto: controlla.')).toBeVisible();
+});
+
+test('una foto senza date non compila nulla', async ({ page, context }) => {
+  await fotocamera(context);
+  await page.goto('/#/inventario');
+  await premi(page, 'Scansiona');
+  await daFoto(page, await disegna('Code32', '01234567'));
+  await premi(page, 'Fotografa la scadenza');
+  await expect(page.getByLabel('Fotografa la scritta')).toBeEnabled(LENTO);
+  await page.getByLabel('Fotografa la scritta').setInputFiles(await foto(await scritta(page, 'Lotto AB1234')));
+  await expect(page.getByText(/Non trovo una data leggibile/)).toBeVisible(LENTO);
+  await page.getByRole('dialog').getByRole('button', { name: 'Scrivi a mano' }).click();
+  await expect(page.getByLabel(/^Scadenza \(/)).toHaveValue('');
+});
+
+test('fotografa il nome e propone quelli dell’elenco, o il testo letto', async ({ page, context }) => {
+  await fotocamera(context, await scritta(page, 'Medicinale X', '10 mg compresse'));
+  await page.goto('/#/medicinale/nuovo');
+  await premi(page, 'Fotografa il nome');
+  await expect(page.getByRole('button', { name: 'Leggi', exact: true })).toBeEnabled(LENTO);
+  await premi(page, 'Leggi');
+  await expect(page.getByRole('button', { name: /^Usa il testo letto: / })).toBeVisible(LENTO);
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('');
+  await premi(page, 'MEDICINALE X');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('MEDICINALE X');
+  await expect(page.getByLabel('Unità', { exact: true })).toHaveValue('');
+});
+
+test('la lettura delle scritte funziona senza rete, dopo la prima volta', async ({ page, context }) => {
+  await fotocamera(context, await scritta(page, 'Lotto AB1234', 'Scad. 03/2028'));
+  await page.goto('/#/inventario');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await page.goto('/#/medicinale/nuovo');
+  await context.setOffline(true);
+  await premi(page, 'Fotografa il nome');
+  await expect(page.getByText(/Per la prima lettura serve la rete/)).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Scrivi a mano' }).click();
+  await context.setOffline(false);
+  await premi(page, 'Fotografa il nome');
+  await expect(page.getByRole('button', { name: 'Leggi', exact: true })).toBeEnabled(LENTO);
+  await context.setOffline(true);
+  await page.reload();
+  await premi(page, 'Fotografa il nome');
+  await expect(page.getByRole('button', { name: 'Leggi', exact: true })).toBeEnabled(LENTO);
+  await premi(page, 'Leggi');
+  await expect(page.getByRole('button', { name: /^Usa il testo letto: / })).toBeVisible(LENTO);
+});

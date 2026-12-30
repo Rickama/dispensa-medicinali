@@ -9,7 +9,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{html,js,css,png,svg,webmanifest}'] },
+      injectManifest: { globPatterns: ['**/*.{html,js,css,png,svg,webmanifest}'], globIgnores: ['**/worker.min-*.js', '**/tesseract-core-*.js'] },
       manifest: {
         name: 'Armadietto',
         short_name: 'Armadietto',

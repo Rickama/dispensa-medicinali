@@ -144,6 +144,13 @@ Sul server (Cloudflare D1): iscrizione push, identificativi casuali, orari in UT
 - Vecchio bollino: codice a barre Code 32. Da qui si ricava il codice AIC, mentre la scadenza va presa da foto o a mano.
 - Il bollino è ammesso sui nuovi lotti fino all'8 febbraio 2027, e quelle confezioni restano in vendita fino a scadenza. Entrambi i codici servono a lungo.
 
+### Foto di scadenza e nome
+- Se nel modulo manca la scadenza o il nome si può fotografarli, anche nell'inserimento a mano. Si legge ciò che sta nella cornice, direttamente dal video: niente foto salvate, niente fotocamera esterna.
+- `tesseract.js` con un solo motore (SIMD, solo LSTM) e l'italiano in `public/lettura/` (pacchetto `@tesseract.js-data/ita` 1.0.0, variante `4.0.0_best_int`). Circa 3 MB compressi, scaricati al primo uso e poi disponibili senza rete.
+- Prima della lettura si tolgono ombre e luce diseguale (`src/scansione/immagine.ts`), poi si legge quattro volte. Se non basta si riprova con altre distanze di fuoco.
+- Una data si compila da sola solo se è l'unica trovata, letta uguale almeno due volte, non passata ed entro 6 anni. Altrimenti l'app elenca le date e sceglie l'utente. Una data inesistente, come 13/2028, vale come non letta.
+- Un nome non si compila mai da solo: fino a 5 proposte dall'elenco AIFA, più il testo letto.
+
 ### Anagrafica AIFA
 - Fonte: AIFA, open data CC-BY 4.0, da citare nell'app. Pagina: https://www.aifa.gov.it/web/guest/liste-dei-farmaci
 - File: https://drive.aifa.gov.it/farmaci/confezioni_fornitura.csv (separatore `;`, 82 MB, 159.835 confezioni a dicembre 2026).
@@ -262,6 +269,12 @@ Se lo stesso problema resiste a 3 tentativi, ci si ferma e si spiega cosa è sta
 - Terza segnalazione dal Samsung: immagine sfocata o mossa, codice non leggibile nemmeno dallo screenshot. Chrome su Android usa già il fuoco automatico continuo. Correzione pubblicata il 28 dicembre 2026 (commit `a7ebdd2`): punto di fuoco al centro, distanze di fuoco da 10 a 30 cm provate in sequenza se non legge, scelta di una foto già fatta e riga "Dati tecnici" dopo una foto non riuscita. 184 test e 30 percorsi nel browser superati, con fotocamera simulata.
 - 30 dicembre 2026: l'utente conferma che la scansione funziona su S26 e iPhone, con medicinali per persone e veterinari. Esito riferito a voce. Non ancora riferiti: S21, vecchio bollino, scansione in modalità aereo.
 
+### Fase 4, consegna 2
+- Costruita il 30 dicembre 2026: foto di scadenza e nome. Da pubblicare e provare su almeno 10 confezioni vere: con meno di 7 scadenze giuste ci si ferma e si decide con l'utente.
+- Misura su 96 scritte **simulate** (stampa, stampa a puntini, chiaro su scuro, rilievo), una sola inquadratura ciascuna: 60 date compilate da sole, tutte giuste; in 18 la data giusta è tra le proposte; in 5 le proposte sono tutte sbagliate; in 13 niente. Quasi tutti i casi non letti sono scritte in rilievo.
+- Quattro letture richiedono circa mezzo secondo sul PC. Il tempo sui telefoni non è misurato.
+- 216 test automatici e 35 percorsi nel browser superati, tipi senza errori. Fotocamera e scritte sono simulate.
+
 ### Fase 3
 - iPhone, 25 dicembre 2026: prova, dose e secondo avviso arrivati a schermo bloccato, il primo a +28 s. Il secondo avviso si aggiungeva al primo invece di sostituirlo: corretto togliendo il primo, da confermare sul telefono.
 - Android, 25 dicembre 2026: inviate a +27 s, ricevute a +60 s (prova) e +78 s (dose). La dose è comparsa solo aprendo l'app: vedi sezione 19.
@@ -367,7 +380,7 @@ Uno screenshot di Registro e Diagnosi, il valore CPU Time e l'elenco delle notif
 5. Fatto: progetto della fase 3 approvato e costruito.
 6. Fatto: fase 3 pubblicata e provata dall'utente su iPhone e Android.
 7. Fatto: fase 3 chiusa. Restano da controllare l'uso normale per almeno due giorni sul primo telefono Android e il tempo di calcolo in Cloudflare con la sola versione nuova.
-8. Fatto: progetto della fase 4 approvato, consegna 1 pubblicata e provata dall'utente su iPhone e S26. Con il suo ok passare alla consegna 2, le foto.
+8. Fatto: progetto della fase 4 approvato, consegna 1 pubblicata e provata dall'utente su iPhone e S26. Consegna 2, le foto, costruita: con il suo ok pubblicarla e provarla su almeno 10 confezioni.
 9. Proposte da decidere: aggiornamento automatico dell'app, guida alla batteria per Android, pulizia dei resti della fase 1.
 
 ### Riprendere il lavoro da una sessione nuova

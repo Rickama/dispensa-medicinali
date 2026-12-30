@@ -7,7 +7,7 @@ import { prepara } from './lettore';
 /** Il service worker non la cancella quando l'app si aggiorna. */
 const CACHE = 'armadietto-pesanti';
 
-async function scarica(url: string): Promise<Response> {
+export async function scarica(url: string): Promise<Response> {
   const cache = await caches.open(CACHE);
   const salvato = await cache.match(url);
   if (salvato) return salvato;
@@ -37,4 +37,19 @@ export async function cercaNellElenco(aic: string): Promise<VoceAifa | null> {
   const { body } = await scarica(urlElenco);
   const aperto = await new Response(body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return cercaAic(new Uint8Array(aperto), aic);
+}
+
+/** I nomi dell'elenco, senza ripetizioni. Si legge a pezzi, per non tenere tutto in memoria. */
+export async function nomiElenco(): Promise<string[]> {
+  const { body } = await scarica(urlElenco);
+  const lettura = body!.pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
+  const nomi = new Set<string>();
+  let resto = '';
+  for (let pezzo = await lettura.read(); !pezzo.done; pezzo = await lettura.read()) {
+    const righe = (resto + pezzo.value).split('\n');
+    resto = righe.pop()!;
+    for (const riga of righe) nomi.add(riga.split('\t', 2)[1]!);
+  }
+  nomi.add(resto.split('\t', 2)[1] ?? '');
+  return [...nomi];
 }
